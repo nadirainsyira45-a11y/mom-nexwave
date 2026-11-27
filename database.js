@@ -1,9 +1,17 @@
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 
-const dbPath = path.join(__dirname, 'mom_database.db');
-const db = new DatabaseSync(dbPath);
+let dbPath = path.join(__dirname, 'mom_database.db');
+let db;
+try {
+  fs.accessSync(__dirname, fs.constants.W_OK);
+  db = new DatabaseSync(dbPath);
+} catch (err) {
+  dbPath = path.join(os.tmpdir(), 'mom_database.db');
+  db = new DatabaseSync(dbPath);
+}
 
 // Enable WAL mode & foreign keys
 db.exec('PRAGMA foreign_keys = ON;');

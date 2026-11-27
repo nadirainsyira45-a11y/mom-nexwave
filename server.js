@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
 const multer = require('multer');
 const db = require('./database');
 const emailService = require('./emailService');
@@ -9,10 +10,18 @@ const emailService = require('./emailService');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Setup upload folder
-const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
+// Setup upload folder (gunakan /tmp jika folder aplikasi read-only di cloud container)
+let uploadDir = path.join(__dirname, 'uploads');
+try {
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+  fs.accessSync(uploadDir, fs.constants.W_OK);
+} catch (err) {
+  uploadDir = path.join(os.tmpdir(), 'mom_uploads');
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
 }
 
 const storage = multer.diskStorage({
