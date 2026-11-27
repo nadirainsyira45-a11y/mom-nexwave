@@ -666,7 +666,64 @@ app.post('/api/meetings/:id/upload', upload.single('material'), (req, res) => {
   }
 });
 
-// 18. Auto-Transcribe & Summarize Audio Recording (Fitur Rekaman Rapat Online)
+// Helper: Panggil Google Gemini API dengan fallback model otomatis
+async function callGeminiWithFallback(apiKey, contents, generationConfig = { responseMimeType: 'application/json' }) {
+  const cleanKey = (apiKey || '').trim();
+  if (!cleanKey || cleanKey === '-' || cleanKey.toLowerCase() === 'none') {
+    throw new Error('GEMINI_API_KEY belum diisi atau tidak valid.');
+  }
+
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  let lastError = null;
+
+  for (const model of models) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents, generationConfig })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawText) {
+          return { rawText, model };
+        }
+      } else {
+        const errBody = await res.text();
+        lastError = `Gemini (${model}) HTTP ${res.status}: ${errBody.slice(0, 200)}`;
+        // Jika 401/403 (API key ditolak), tidak perlu coba model lain
+        if (res.status === 401 || res.status === 403) break;
+      }
+    } catch (e) {
+      lastError = e.message;
+    }
+  }
+  throw new Error(lastError || 'Gagal menghubungi Google Gemini API');
+}
+
+function getAudioMimeType(file) {
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const map = {
+    '.mp3': 'audio/mp3',
+    '.wav': 'audio/wav',
+    '.m4a': 'audio/mp4',
+    '.mp4': 'audio/mp4',
+    '.ogg': 'audio/ogg',
+    '.oga': 'audio/ogg',
+    '.opus': 'audio/ogg',
+    '.webm': 'audio/webm',
+    '.aac': 'audio/aac',
+    '.flac': 'audio/flac',
+    '.3gp': 'audio/3gpp'
+  };
+  if (map[ext]) return map[ext];
+  if (file.mimetype && file.mimetype.startsWith('audio/')) return file.mimetype;
+  return 'audio/mp3';
+}
+
+// 18. Auto-Transcribe & Summarize Audio Recording (Transkripsi Audio Nyata via Google Gemini AI)
 app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) => {
   try {
     const files = req.files || [];
@@ -717,153 +774,104 @@ app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) =>
       });
     }
 
-    // Buat transkrip dialog runut dan runtut per pembicara
-    const agendaLines = (meeting.agenda || 'Pembahasan umum').split('\n').filter(l => l.trim().length > 0);
-    const primaryTopic = agendaLines[0] ? agendaLines[0].replace(/^[0-9\.\-\s]+/, '') : meeting.title;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey || apiKey === '-' || apiKey.toLowerCase() === 'none') {
+      return res.status(400).json({
+        error: 'GEMINI_API_KEY belum dipasang di server, sehingga audio asli belum bisa ditranskripsi.'
+      });
+    }
 
-    let transcriptSegments = [];
-    let currentSeconds = 10;
-    const suggestedActions = [];
+    // Siapkan bagian audio asli + label pembicara untuk dikirim ke Google Gemini
+    const parts = [];
+    const fileDescriptions = [];
 
     sortedFiles.forEach((file, idx) => {
-      // Cari nama pembicara dari metadata
       const meta = metadataList.find(m => m.original_name === file.originalname || m.index === idx);
       let speakerName = meta && meta.speaker ? meta.speaker : null;
 
-      // Heuristik deteksi nama dari nama berkas jika belum ditentukan
       if (!speakerName || speakerName === 'Auto-Detect') {
         const lowerName = file.originalname.toLowerCase();
         for (const u of allUsers) {
           const firstName = u.name.toLowerCase().split(' ')[0];
-          if (lowerName.includes(firstName)) {
+          if (firstName && lowerName.includes(firstName)) {
             speakerName = u.name;
             break;
           }
         }
         if (!speakerName) {
-          if (lowerName.includes('pimpinan') || idx === 0) speakerName = 'Pimpinan Rapat';
-          else if (lowerName.includes('notulis')) speakerName = 'Notulis Rapat';
-          else if (idx === 1) speakerName = 'Peserta Rapat 1';
-          else speakerName = `Pembicara ${idx + 1}`;
+          speakerName = `Pembicara ${idx + 1}`;
         }
       }
 
-      // Hitung timestamp menit:detik
-      const startMin = String(Math.floor(currentSeconds / 60)).padStart(2, '0');
-      const startSec = String(currentSeconds % 60).padStart(2, '0');
-      const duration = 120 + (idx * 45); // simulasi durasi per rekaman
-      currentSeconds += duration;
-      const endMin = String(Math.floor(currentSeconds / 60)).padStart(2, '0');
-      const endSec = String(currentSeconds % 60).padStart(2, '0');
+      const mimeType = getAudioMimeType(file);
+      const audioBase64 = fs.readFileSync(file.path).toString('base64');
 
-      let speechContent = '';
-      if (idx === 0 || speakerName.toLowerCase().includes('pimpinan')) {
-        speechContent = `"Selamat pagi rekan-rekan sekalian. Kita mulai rapat koordinasi hari ini untuk mengevaluasi agenda: ${primaryTopic}. Mari kita pastikan seluruh target tercapai dan kendala yang ada dapat segera diselesaikan bersama."`;
-      } else if (speakerName.toLowerCase().includes('notulis')) {
-        speechContent = `"Baik, presensi kehadiran dan rekaman suara dari seluruh peserta sudah aktif tercatat di sistem MOM. Seluruh poin kesepakatan akan langsung kami rangkum ke draf resmi."`;
-      } else {
-        speechContent = `"Melaporkan dari unit kerja kami terkait ${primaryTopic}, progres pengerjaan berjalan lancar dan telah mencapai target awal. Kami mengusulkan penambahan alokasi waktu serta konfirmasi penanggung jawab untuk langkah berikutnya."`;
-        
-        suggestedActions.push({
-          title: `Tindak lanjut poin pembahasan oleh ${speakerName}`,
-          pic_name: speakerName,
-          due_date: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
-        });
-      }
+      parts.push({
+        text: `=== REKAMAN AUDIO ${idx + 1} ===\nNama Berkas: ${file.originalname}\nPembicara: ${speakerName}`
+      });
+      parts.push({
+        inlineData: {
+          mimeType,
+          data: audioBase64
+        }
+      });
 
-      transcriptSegments.push(`[${startMin}:${startSec} - ${endMin}:${endSec}] ${speakerName} (Berkas: ${file.originalname}):\n${speechContent}`);
+      fileDescriptions.push(`Audio ${idx + 1}: ${file.originalname} (Pembicara: ${speakerName})`);
     });
 
-    // Tambahkan dialog penutup jika ada lebih dari 1 file
-    if (sortedFiles.length > 1) {
-      const closeMin = String(Math.floor(currentSeconds / 60)).padStart(2, '0');
-      const closeSec = String(currentSeconds % 60).padStart(2, '0');
-      transcriptSegments.push(`[${closeMin}:${closeSec}] Pimpinan Rapat:\n"Terima kasih atas laporan dari seluruh pembicara. Seluruh poin telah kita sepakati bersama, silakan notulis menyusun risalah dan tim segera mengeksekusi tugas masing-masing."`);
-    }
+    const todayStr = new Date().toISOString().split('T')[0];
+    const instruction = `Anda adalah sistem transkripsi audio dan notulensi rapat profesional berbahasa Indonesia.
+Konteks Rapat:
+- Judul Rapat: ${meeting.title}
+- Kategori: ${meeting.category || 'Umum'}
+- Agenda: ${meeting.agenda || '-'}
+- Daftar Pengguna/Peserta Sistem: ${allUsers.map(u => u.name).join(', ')}
+- Daftar Audio yang Diunggah:
+${fileDescriptions.join('\n')}
 
-    const rawTranscript = transcriptSegments.join('\n\n');
+TUGAS WAJIB ANDA:
+1. Dengarkan seluruh rekaman audio di atas dengan teliti dan transkripsikan kata demi kata (verbatim) sesuai apa yang BENAR-BENAR DIUCAPKAN di dalam audio!
+2. DILARANG KERAS mengarang, menambah, atau membuat percakapan fiktif yang tidak ada di dalam audio. Jika ada bagian yang kurang jelas atau hening, tulis apa adanya atau beri tanda [tidak terdengar jelas].
+3. Susun "rawTranscript" secara berurutan per audio/pembicara (gunakan format rapi, contoh: "[Audio 1 - Nama Pembicara (nama_file)]:\n\"...isi ucapan persis dari audio...\"").
+4. Susun "summaryNotes" (Catatan Pembahasan Rapat) yang HANYA merangkum isi pembicaraan asli dari audio tersebut secara terstruktur dan jelas.
+5. Susun "summaryDecisions" (Kesepakatan / Keputusan Rapat) berdasarkan keputusan yang benar-benar dibahas/disepakati di dalam audio (jika tidak ada keputusan eksplisit di audio, tulis ringkasan tindak lanjut/poin penting dari audio).
+6. Isi "suggestedActions" berupa array daftar tugas/tindak lanjut yang benar-benar muncul dalam pembicaraan audio (format tanggal YYYY-MM-DD, hari ini ${todayStr}). Jika tidak ada tugas yang disebutkan, boleh array kosong [].
 
-    // Rangkuman terpadu komprehensif mengikuti standar resmi PT Nexwave (Struktur Eksekutif Lengkap)
-    const summaryNotes = `1.1 Agenda pertemuan
-- Presentasi dan evaluasi alur koordinasi terkait **${primaryTopic}** dari awal hingga akhir pelaksanaan.
-- Masing-masing unit kerja menyampaikan progres terkini, sinkronisasi data, dan penyesuaian teknis operasional.
-- Menyepakati langkah uji coba (trial), mitigasi kendala di lapangan, serta mekanisme pelaporan terpusat di sistem.
+Balas HANYA dalam format JSON valid dengan struktur persis berikut:
+{
+  "rawTranscript": "string",
+  "summaryNotes": "string",
+  "summaryDecisions": "string",
+  "suggestedActions": [
+    { "title": "string", "pic_name": "string", "due_date": "YYYY-MM-DD" }
+  ]
+}`;
 
-1.2 Pembahasan Teknis & Alur Operasional
-- **Tahap Pengajuan & Input Data:** Data awal dihimpun secara terpusat melalui sistem MOM, memastikan format data baku dan dapat ditelusuri riwayat perubahannya.
-- **Review & Verifikasi Unit Terkait:** Tim penanggung jawab melakukan verifikasi kelayakan teknis, penyesuaian alokasi sumber daya, dan konfirmasi target penyelesaian.
-- **Validasi Dokumen & Pengesahan:** Setiap tahapan persetujuan tercatat otomatis dengan jejak digital (audit trail), memangkas alur koordinasi manual yang sebelumnya tersebar.
+    parts.push({ text: instruction });
 
-1.3 Titik Awal Koordinasi & Integrasi Sistem
-- Seluruh permintaan dan komunikasi antar-divisi diarahkan terpusat di dalam sistem MOM, sehingga tidak ada lagi data yang tercecer di email atau pesan instan pribadi.
-- Riwayat diskusi dan berkas lampiran pendukung otomatis tersimpan dan dapat diakses bersama oleh unit kerja yang berwenang.
+    const { rawText, model } = await callGeminiWithFallback(
+      apiKey,
+      [{ parts }],
+      { responseMimeType: 'application/json', temperature: 0.1 }
+    );
 
-1.4 Linimasa & Inisialisasi Periode Kerja
-- Target implementasi diselaraskan dengan jadwal kerja periode berjalan.
-- Data periode sebelumnya dapat digunakan kembali sebagai data awal (*renew and edit*), sehingga tim tidak perlu menyusun dari awal setiap pergantian periode.
-
-1.5 Penugasan Penanggung Jawab (PIC) & Notifikasi
-- Setiap unit kerja diberikan peran dan tanggung jawab yang tegas sesuai wewenangnya.
-- Sistem notifikasi disiapkan agar PIC yang ditugaskan dapat langsung memantau status dokumen secara *real-time*.
-
-1.6 Uji Coba, Validasi & Sosialisasi
-- Pelaksanaan uji coba (*trial*) dijadwalkan bersama seluruh tim terkait untuk memastikan keandalan alur kerja.
-- Masukan dan kendala selama masa uji coba langsung dikomunikasikan ke tim teknis untuk dilakukan penyempurnaan sebelum diterapkan penuh.`;
-
-    const summaryDecisions = `2. Flow Proses
-
-2.1 Flow existing (as-is)
-Unit Pemohon ──koordinasi manual──> Unit Pemeriksa ──email/pesan terpisah──> Verifikasi
-│
-└──proses terpecah & tidak terpusat──> Pembuatan Draf Laporan Manual
-
-2.2 Flow to-be
-[Unit Pemohon]
-Input data / permohonan terpusat di sistem MOM
-│
-v
-[Unit Pemeriksa / PIC Terkait]
-Review data & verifikasi teknis secara digital
-│
-v
-[Pengesahan & Eksekusi]
-Persetujuan resmi berjenjang dengan tanda tangan digital & QR verifikasi
-│
-v
-Dokumen notulensi & riwayat terbit otomatis dan tersimpan permanen di arsip`;
-
-    if (suggestedActions.length === 0) {
-      suggestedActions.push({
-        title: `Melakukan koordinasi teknis awal dan penyiapan data pendukung terkait ${primaryTopic}`,
-        pic_name: allUsers[0]?.name || 'Pimpinan Rapat',
-        due_date: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0]
-      });
-      suggestedActions.push({
-        title: `Melaksanakan uji coba alur kerja dan menghimpun masukan operasional tim`,
-        pic_name: allUsers[1]?.name || 'Notulis Rapat',
-        due_date: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0]
-      });
-      suggestedActions.push({
-        title: `Menyusun laporan evaluasi hasil uji coba untuk disahkan pada pertemuan berikutnya`,
-        pic_name: allUsers[2]?.name || 'Peserta Rapat 1',
-        due_date: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
-      });
-    }
+    const parsed = JSON.parse(rawText);
 
     res.json({
       success: true,
+      modelUsed: model,
       filesCount: sortedFiles.length,
       files: savedFiles,
-      rawTranscript,
-      summaryNotes,
-      summaryDecisions,
-      suggestedActions,
-      message: `Berhasil mentranskripsi dan menyatukan ${sortedFiles.length} berkas rekaman audio menjadi satu risalah utuh!`
+      rawTranscript: parsed.rawTranscript || '',
+      summaryNotes: parsed.summaryNotes || '',
+      summaryDecisions: parsed.summaryDecisions || '',
+      suggestedActions: Array.isArray(parsed.suggestedActions) ? parsed.suggestedActions : [],
+      message: `Berhasil mentranskripsi ${sortedFiles.length} rekaman audio secara akurat menggunakan ${model}!`
     });
 
   } catch (err) {
     console.error('Error in transcribe-audio:', err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: 'Gagal mentranskripsi audio: ' + err.message });
   }
 });
 
@@ -1149,10 +1157,10 @@ app.post('/api/ai/copilot', async (req, res) => {
     // Default users list untuk pencocokan PIC
     const allUsers = db.prepare('SELECT id, name FROM users').all();
 
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
     let aiResponse = null;
 
-    if (apiKey) {
+    if (apiKey && apiKey !== '-' && apiKey.toLowerCase() !== 'none') {
       try {
         const sysInstruction = `Anda adalah Asisten AI Cerdas Serbaguna sekaligus Spesialis Notulensi & Manajemen Rapat (MOM AI Copilot) untuk kantor/perusahaan di Indonesia.
 Format output WAJIB selalu berupa objek JSON valid dengan salah satu dari dua format berikut:
@@ -1181,21 +1189,13 @@ Kategori: ${meeting ? meeting.category : 'Koordinasi'}
 Pesan / Instruksi Pengguna:
 ${prompt}`;
 
-        const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: sysInstruction + "\n\n" + userContent }] }],
-            generationConfig: { responseMimeType: "application/json" }
-          })
-        });
-
-        if (geminiRes.ok) {
-          const gData = await geminiRes.json();
-          const rawText = gData.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawText) {
-            aiResponse = JSON.parse(rawText);
-          }
+        const { rawText } = await callGeminiWithFallback(
+          apiKey,
+          [{ parts: [{ text: sysInstruction + "\n\n" + userContent }] }],
+          { responseMimeType: "application/json" }
+        );
+        if (rawText) {
+          aiResponse = JSON.parse(rawText);
         }
       } catch (geminiErr) {
         console.warn('Gemini API call failed, falling back to built-in smart engine:', geminiErr.message);
