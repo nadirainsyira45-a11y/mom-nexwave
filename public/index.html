@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MOM | Minutes of Meeting & Action Tracker</title>
+  <!-- PWA Manifest & Mobile Web App Meta -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b192c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MOM Nexwave">
+  <!-- Favicon Logo MOM -->
+  <link rel="icon" type="image/svg+xml" href="/mom_logo.svg">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Font: Inter (Sleek Charcoal & Slate Aesthetic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printArea, #printArea * {
+        visibility: visible;
+      }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 24px;
+        background: white !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    /* Animasi Nuansa Biru Mengalir & Menyatu (Flowing Ocean Blue Gradient) */
+    @keyframes blueFluidGradientMove {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    body.rainbow-animated-bg,
+    body.blue-fluid-animated-bg {
+      background: linear-gradient(
+        -45deg,
+        #eaf2fc,
+        #d4e5fb,
+        #bfdbfe,
+        #e2edfc,
+        #cfe3fc,
+        #dbeafe
+      ) !important;
+      background-size: 350% 350% !important;
+      animation: blueFluidGradientMove 12s ease infinite !important;
+    }
+
+    /* Transisi pergeseran layout saat Asisten AI dibuka (Side-by-Side View) */
+    html, body {
+      overflow-x: hidden !important;
+      max-width: 100vw !important;
+      -webkit-text-size-adjust: 100%;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body {
+      transition: padding-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @media (min-width: 1024px) {
+      body.ai-sidepanel-open {
+        padding-right: 400px;
+      }
+    }
+    @media (max-width: 1023px) {
+      #aiSidepanel {
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="rainbow-animated-bg bg-[#edf3f8] text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ================= SPLASH SCREEN: EFEK SERPIHAN PARTIKEL (ASSEMBLE & WIND DISINTEGRATION) ================= -->
+  <div id="splashScreen" onclick="handleSplashClick()" class="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center text-white transition-opacity duration-700 select-none cursor-pointer" title="Klik di mana saja untuk masuk">
+    <div class="relative flex flex-col items-center text-center max-w-xl w-full px-4">
+      
+      <!-- Container Logo Asli & Canvas Partikel -->
+      <div class="relative flex items-center justify-center w-full min-h-[120px] sm:min-h-[140px]">
+        <!-- Ambient Glowing Aura -->
+        <div class="absolute w-80 h-32 bg-indigo-500/20 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
+
+        <!-- Canvas Partikel (Layer animasi serpihan masuk & keluar) -->
+        <canvas id="splashParticleCanvas" width="600" height="200" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+        <!-- Logo MOM (100% Vektor Tajam & Murni) -->
+        <img id="splashRealLogo" src="/mom_logo.svg" alt="MOM Logo" class="relative z-0 h-16 sm:h-20 lg:h-24 object-contain opacity-0 transition-opacity duration-500 pointer-events-none" style="filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 16px rgba(56, 189, 248, 0.55));">
+      </div>
+
+      <!-- Tulisan minute of meeting kecil dan tidak bold -->
+      <div id="splashTextGroup" class="opacity-0 transition-opacity duration-700 mt-3 pointer-events-none">
+        <span class="text-xs sm:text-sm text-slate-300 font-normal tracking-widest uppercase block">Minutes of Meeting</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= TOP NAVBAR (EXECUTIVE DEEP NAVY) ================= -->
+  <header class="bg-[#0b192c] border-b border-[#1c314e] text-white sticky top-0 z-30 shadow-md w-full no-print">
+    <div id="mainHeaderContainer" class="w-full max-w-[1720px] 2xl:max-w-[96%] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between transition-all duration-300">
+      
+      <!-- Logo & Judul Aplikasi (PT Nexwave + MOM) + Hamburger Menu di HP -->
+      <div class="flex items-center space-x-2 sm:space-x-3 select-none">
+        <button type="button" id="btnToggleMobileMenu" onclick="toggleMobileSidebar()" class="md:hidden w-8 h-8 rounded-lg bg-[#14233a] hover:bg-[#1f3659] text-blue-200 hover:text-white flex items-center justify-center border border-[#233a5d] transition shadow-2xs" title="Buka Menu Navigasi">
+          <i class="fa-solid fa-bars text-sm"></i>
+        </button>
+        <img src="/nexwave-logo.png" alt="PT Nexwave" class="h-5 sm:h-7 object-contain drop-shadow-sm">
+        <div class="h-4 sm:h-5 w-[1.5px] bg-[#22395d]"></div>
+        <img src="/mom_logo.svg" alt="MOM - Minutes of Meeting" class="h-5 sm:h-7 object-contain drop-shadow-[0_0_8px_rgba(56,189,248,0.4)]">
+      </div>
+
+      <!-- User Account Widget & Quick Switcher -->
+      <div class="flex items-center space-x-2.5">
+        
+        <div class="flex items-center space-x-1.5 sm:space-x-2.5 bg-[#14233a] border border-[#233a5d] p-1 sm:p-1.5 rounded-lg shadow-2xs">
+          <!-- Avatar Icon dengan Tombol Upload Foto -->
+          <div class="relative group cursor-pointer" onclick="triggerAvatarUpload()" title="Klik untuk pasang / ganti foto profil">
+            <div id="currentUserAvatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-600 text-white font-bold text-[10px] sm:text-[11px] flex items-center justify-center shrink-0 shadow-2xs overflow-hidden border border-blue-400">
+              MR
+            </div>
+            <div class="absolute inset-0 bg-slate-950/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition text-white text-[10px]">
+              <i class="fa-solid fa-camera"></i>
+            </div>
+          </div>
+          <!-- Hidden File Input for Avatar Upload -->
+          <input type="file" id="userAvatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarFileChange(event)">
+          <!-- Nama & Email Pengguna Login -->
+          <div class="text-left hidden md:block max-w-[130px] lg:max-w-[170px] truncate pr-1">
+            <p id="userFullName" class="text-xs font-bold text-white truncate">Notulis Rapat</p>
+            <p id="userRolePosition" class="text-[10px] text-blue-200 truncate">notulis@kantor.id</p>
+          </div>
+          <!-- Selector Peran & Tombol Login/Ganti Akun -->
+          <div class="flex items-center gap-1 border-l border-[#233a5d] pl-1 sm:pl-1.5">
+            <select id="roleSelector" onchange="switchUserRole(this.value)" class="text-[10px] sm:text-[11px] font-semibold bg-[#0b192c] border border-[#233a5d] rounded px-1 sm:px-1.5 py-1 text-blue-100 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer shadow-2xs max-w-[95px] sm:max-w-none truncate" title="Ganti Peran Akun">
+              <!-- Populated by JS -->
+            </select>
+            <button onclick="openLoginModal()" class="px-1.5 py-1 text-blue-200 hover:text-white hover:bg-[#1f3659] rounded text-[10px] sm:text-[11px] font-medium transition flex items-center gap-1" title="Ganti Akun / Hubungkan Email">
+              <i class="fa-solid fa-right-to-bracket text-blue-400"></i>
+              <span class="hidden md:inline">Akun</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol AI Copilot Navbar -->
+        <button id="btnAiToggle" onclick="toggleAiSidepanel()" class="px-2 py-1.5 sm:px-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold flex items-center gap-1 sm:gap-1.5 shadow-2xs transition group" title="Buka Asisten AI Copilot">
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-300 text-xs group-hover:rotate-12 transition transform"></i>
+          <span class="hidden sm:inline">Asisten AI</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        </button>
+
+        <!-- Quick Language Switcher Button -->
+        <button id="btnNavbarLangToggle" onclick="toggleAppLanguage()" class="hidden sm:flex px-2.5 py-1.5 rounded-lg bg-[#14233a] hover:bg-[#1f3659] text-white border border-[#233a5d] text-xs font-bold items-center gap-1.5 shadow-2xs transition" title="Ganti Bahasa / Switch Language">
+          <span id="navLangFlag">🇮🇩</span>
+          <span id="navLangLabel">ID</span>
+        </button>
+
+        <div class="relative">
+          <button id="btnSettingsToggle" onclick="toggleSettingsMenu()" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-[#14233a] hover:bg-[#1f3659] text-white border border-[#233a5d] text-xs font-semibold flex items-center gap-1 sm:gap-1.5 shadow-2xs transition" title="Pengaturan Tampilan & Orientasi">
+            <i class="fa-solid fa-gear text-blue-300"></i>
+            <span class="hidden md:inline" data-i18n="btnSettings">Settings</span>
+            <i class="fa-solid fa-chevron-down text-[9px] text-blue-300 hidden sm:inline"></i>
+          </button>
+
+          <!-- Dropdown Menu Settings -->
+          <div id="settingsDropdownMenu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-lg border border-slate-200 shadow-xl p-3 z-50 text-xs text-slate-800 space-y-3">
+            <div class="border-b border-slate-100 pb-2 flex items-center justify-between">
+              <span class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
+                <i class="fa-solid fa-sliders text-slate-600"></i> <span data-i18n="settingsTitle">Pengaturan Tampilan</span>
+              </span>
+              <span id="currentActiveOrientLabel" class="text-[10px] text-indigo-700 bg-indigo-50 font-bold px-1.5 py-0.5 rounded">Otomatis</span>
+            </div>
+
+            <!-- Pilihan Bahasa / Language Preference -->
+            <div class="space-y-1.5">
+              <label class="block text-[11px] font-semibold text-slate-600 flex items-center gap-1.5">
+                <i class="fa-solid fa-globe text-indigo-600 text-[11px]"></i>
+                <span data-i18n="langLabel">Bahasa / Language:</span>
+              </label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" onclick="setAppLanguage('id')" id="optLangId" class="px-2 py-1.5 rounded text-xs font-semibold flex items-center justify-center gap-1 border border-slate-300 bg-slate-100 text-slate-900 transition">
+                  <span>🇮🇩</span> <span>Indonesia</span>
+                </button>
+                <button type="button" onclick="setAppLanguage('en')" id="optLangEn" class="px-2 py-1.5 rounded text-xs font-medium flex items-center justify-center gap-1 border border-transparent hover:bg-slate-50 text-slate-600 transition">
+                  <span>🇬🇧</span> <span>English</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Pilihan Orientasi -->
+            <div class="border-t border-slate-100 pt-2 space-y-1.5">
+              <label class="block text-[11px] font-semibold text-slate-600" data-i18n="screenOrient">Orientasi Layar Kerja:</label>
+              <div class="space-y-1">
+                <button type="button" onclick="setUserOrientation('auto')" id="optOrientAuto" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-semibold flex items-center justify-between bg-slate-100 text-slate-900 border border-slate-300 transition">
+                  <span class="flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-indigo-600 text-[11px]"></i> <span data-i18n="orientAuto">Otomatis (Sesuai Layar)</span></span>
+                  <i id="checkOrientAuto" class="fa-solid fa-check text-slate-800 text-xs"></i>
+                </button>
+                <button type="button" onclick="setUserOrientation('landscape')" id="optOrientLandscape" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium flex items-center justify-between hover:bg-slate-50 border border-transparent transition">
+                  <span class="flex items-center gap-2"><i class="fa-solid fa-table-columns text-slate-600 text-[11px]"></i> <span data-i18n="orientLandscape">Landscape (Berdampingan)</span></span>
+                  <i id="checkOrientLandscape" class="fa-solid fa-check text-slate-800 text-xs hidden"></i>
+                </button>
+                <button type="button" onclick="setUserOrientation('portrait')" id="optOrientPortrait" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-medium flex items-center justify-between hover:bg-slate-50 border border-transparent transition">
+                  <span class="flex items-center gap-2"><i class="fa-solid fa-arrows-up-down text-slate-600 text-[11px]"></i> <span data-i18n="orientPortrait">Portrait (Vertikal Penuh)</span></span>
+                  <i id="checkOrientPortrait" class="fa-solid fa-check text-slate-800 text-xs hidden"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Efek Animasi Biru Mengalir -->
+            <div class="border-t border-slate-100 pt-2 flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-water text-blue-600 text-[11px]"></i> Efek Biru Mengalir
+              </span>
+              <button type="button" id="btnToggleRainbow" onclick="toggleRainbowBackground()" class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">
+                Aktif
+              </button>
+            </div>
+
+            <!-- Koneksi Email Otomatis -->
+            <div class="border-t border-slate-100 pt-2">
+              <button type="button" onclick="openEmailConfigModal()" class="w-full text-left px-2.5 py-1.5 rounded text-xs font-semibold flex items-center justify-between hover:bg-slate-50 text-slate-700 transition">
+                <span class="flex items-center gap-2"><i class="fa-solid fa-envelope text-indigo-600 text-[11px]"></i> <span data-i18n="emailConn">Koneksi Email</span></span>
+                <span id="emailStatusBadge" class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">Cek Status</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= LAYOUT UTAMA ================= -->
+  <div id="mainLayoutContainer" class="w-full max-w-[1720px] 2xl:max-w-[96%] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 flex-1 flex flex-col md:flex-row gap-4 sm:gap-6 transition-all duration-300">
+
+    <!-- Mobile Sidebar Backdrop Overlay -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 z-40 hidden md:hidden backdrop-blur-xs transition-opacity duration-300"></div>
+
+    <!-- ================= SIDEBAR (DESKTOP: KIRI, MOBILE: OFF-CANVAS SLIDE DRAWER) ================= -->
+    <aside id="mainSidebar" class="fixed md:sticky top-0 md:top-24 left-0 h-full md:h-auto z-50 md:z-10 w-72 md:w-64 xl:w-72 bg-white rounded-r-2xl md:rounded-xl border-r md:border border-slate-200 shadow-2xl md:shadow-2xs p-4 md:p-2.5 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out shrink-0 no-print flex flex-col justify-between md:justify-start">
+      
+      <!-- Mobile Drawer Header -->
+      <div class="flex items-center justify-between pb-3 mb-2 border-b border-slate-200 md:hidden">
+        <div class="flex items-center gap-2">
+          <img src="/mom_logo.svg" alt="MOM" class="h-6">
+          <span class="font-bold text-xs text-slate-800">Menu Navigasi</span>
+        </div>
+        <button type="button" onclick="toggleMobileSidebar()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="Tutup Menu">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <nav class="space-y-1.5 overflow-y-auto max-h-[calc(100vh-120px)] md:max-h-none">
+        
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-semibold text-blue-950 bg-blue-50/80 transition border-l-2 border-[#0b192c]">
+          <i class="fa-solid fa-chart-pie w-4 text-center text-blue-900"></i>
+          <span data-i18n="navDashboard">Dashboard</span>
+        </button>
+
+        <!-- Menu: Pra-Rapat dengan Submenu Dropdown Aplikasi Rapat -->
+        <div class="space-y-1">
+          <button onclick="togglePraRapatMenu()" id="nav-schedule" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition border-l-2 border-transparent">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-calendar-check w-4 text-center text-slate-400"></i>
+              <span data-i18n="navPreMeeting">Pra-Rapat</span>
+            </div>
+            <i id="praRapatChevron" class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform duration-200"></i>
+          </button>
+
+          <!-- Submenu Aplikasi Rapat di Bawah Pra-Rapat -->
+          <div id="praRapatSubmenu" class="hidden pl-2.5 pr-1 py-1.5 space-y-1 bg-slate-50/90 rounded-lg border border-slate-200/80">
+            <!-- Google Meet -->
+            <button type="button" onclick="selectPraRapatApp('google_meet')" id="subnav-google_meet" class="subnav-app-btn w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-950 border border-transparent transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12.5 5H3.5A1.5 1.5 0 0 0 2 6.5V10h12V6.5A1.5 1.5 0 0 0 12.5 5z"/>
+                <path fill="#0066DA" d="M20 5l-6 4.5v5l6 4.5V5z"/>
+                <path fill="#00AC47" d="M2 10h12v4H2z"/>
+                <path fill="#00832D" d="M14 6.5v11a1.5 1.5 0 0 1-1.5 1.5H3.5A1.5 1.5 0 0 1 2 17.5V14h12V6.5z"/>
+                <path fill="#FFBA00" d="M14 14H2v3.5A1.5 1.5 0 0 0 3.5 19h9a1.5 1.5 0 0 0 1.5-1.5V14z"/>
+              </svg>
+              <span>Google Meet</span>
+            </button>
+
+            <!-- Zoom Meeting -->
+            <button type="button" onclick="selectPraRapatApp('zoom')" id="subnav-zoom" class="subnav-app-btn w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-700 hover:bg-sky-50 hover:text-sky-950 border border-transparent transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10.5" fill="#2D8CFF"/>
+                <path fill="#ffffff" d="M6.5 9.2A1.2 1.2 0 0 1 7.7 8h5.6a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H7.7a1.2 1.2 0 0 1-1.2-1.2V9.2z"/>
+                <path fill="#ffffff" d="M15 10.5l2.5-1.8c.4-.3.9 0 .9.5v5.6c0 .5-.5.8-.9.5L15 13.5v-3z"/>
+              </svg>
+              <span>Zoom Meeting</span>
+            </button>
+
+            <!-- Microsoft Teams -->
+            <button type="button" onclick="selectPraRapatApp('teams')" id="subnav-teams" class="subnav-app-btn w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-950 border border-transparent transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                <rect width="21" height="21" x="1.5" y="1.5" rx="4.5" fill="#505AC9"/>
+                <path fill="#ffffff" d="M14 8h3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-3V8zm-2-2H7a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>
+                <circle cx="9.5" cy="9.5" r="1.3" fill="#505AC9"/>
+                <path fill="#505AC9" d="M7.5 12.5a2 2 0 0 1 4 0V14h-4v-1.5z"/>
+                <circle cx="15.5" cy="10.5" r="1" fill="#ffffff"/>
+                <path fill="#ffffff" d="M14 13a1.5 1.5 0 0 1 3 0V14h-3v-1z"/>
+              </svg>
+              <span>MS Teams</span>
+            </button>
+
+            <!-- Tatap Muka di Kantor -->
+            <button type="button" onclick="selectPraRapatApp('offline')" id="subnav-offline" class="subnav-app-btn w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-200/80 hover:text-slate-900 border border-transparent transition">
+              <i class="fa-solid fa-building w-4 text-center text-slate-600 text-xs"></i>
+              <span>Tatap Muka (Kantor)</span>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="switchTab('in-meeting')" id="nav-in-meeting" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition border-l-2 border-transparent">
+          <i class="fa-solid fa-microphone-lines w-4 text-center text-slate-400"></i>
+          <span data-i18n="navInMeeting">Ruang Notulensi</span>
+          <span class="ml-auto w-2 h-2 rounded-full bg-emerald-500" title="Rapat Langsung / Offline"></span>
+        </button>
+
+        <button onclick="switchTab('transcribe')" id="nav-transcribe" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition border-l-2 border-transparent">
+          <i class="fa-solid fa-file-audio w-4 text-center text-slate-400"></i>
+          <span data-i18n="navTranscribe">Transkripsi Audio</span>
+          <span class="ml-auto text-[10px] bg-indigo-50 text-indigo-700 font-bold px-1.5 py-0.5 rounded border border-indigo-200">Online</span>
+        </button>
+
+        <button onclick="switchTab('actions')" id="nav-actions" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition border-l-2 border-transparent">
+          <i class="fa-solid fa-list-check w-4 text-center text-slate-400"></i>
+          <span data-i18n="navActions">Tindak Lanjut</span>
+          <span id="badgePendingActions" class="ml-auto text-[10px] bg-slate-100 text-slate-700 font-bold px-1.5 py-0.5 rounded border border-slate-200">0</span>
+        </button>
+
+        <button onclick="switchTab('approvals')" id="nav-approvals" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition border-l-2 border-transparent">
+          <i class="fa-solid fa-stamp w-4 text-center text-slate-400"></i>
+          <span data-i18n="navApprovals">Persetujuan</span>
+          <span id="badgePendingApprovals" class="ml-auto text-[10px] bg-amber-50 text-amber-800 font-bold px-1.5 py-0.5 rounded border border-amber-200">0</span>
+        </button>
+
+        <button onclick="switchTab('archive')" id="nav-archive" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-3 rounded-lg text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition border-l-2 border-transparent">
+          <i class="fa-solid fa-folder-open w-4 text-center text-slate-400"></i>
+          <span data-i18n="navArchive">Arsip Notulensi</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- ================= KONTEN UTAMA ================= -->
+    <main class="flex-1 w-full min-w-0 space-y-4 sm:space-y-5">
+
+      <!-- ================= TAB 1: DASHBOARD ================= -->
+      <section id="tab-dashboard" class="tab-pane space-y-4 sm:space-y-5">
+        
+        <!-- 4 Kotak Metrik: 2 Kolom di HP, 4 Kolom di Laptop -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          
+          <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+            <div>
+              <p class="text-[11px] sm:text-xs font-medium text-slate-500">Total Rapat</p>
+              <h3 id="statTotalMeetings" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</h3>
+            </div>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm sm:text-base border border-slate-200 shrink-0">
+              <i class="fa-solid fa-calendar-check"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+            <div>
+              <p class="text-[11px] sm:text-xs font-medium text-slate-500">Menunggu</p>
+              <h3 id="statPendingApproval" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5">0</h3>
+            </div>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-sm sm:text-base border border-amber-200 shrink-0">
+              <i class="fa-solid fa-stamp"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+            <div>
+              <p class="text-[11px] sm:text-xs font-medium text-slate-500">Tugas Jalan</p>
+              <h3 id="statPendingActions" class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5">0</h3>
+            </div>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm sm:text-base border border-slate-200 shrink-0">
+              <i class="fa-solid fa-list-check"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-3 sm:p-4 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
+            <div>
+              <p class="text-[11px] sm:text-xs font-medium text-slate-500">Tugas Selesai</p>
+              <h3 id="statCompletedActions" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-0.5">0</h3>
+            </div>
+            <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-sm sm:text-base border border-emerald-200 shrink-0">
+              <i class="fa-solid fa-check-double"></i>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Tabel Rapat Terkini Standar -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
+            <div>
+              <h3 class="font-bold text-slate-900 text-xs sm:text-sm">Daftar Rapat</h3>
+            </div>
+            <button onclick="switchTab('schedule')" class="px-2.5 py-1.5 sm:px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-solid fa-plus text-[10px]"></i> <span>Buat Rapat</span>
+            </button>
+          </div>
+          <div class="overflow-x-auto w-full max-w-full">
+            <table class="min-w-[620px] w-full text-left text-xs">
+              <thead class="bg-slate-100/70 text-slate-700 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="p-3 pl-4">Topik Rapat</th>
+                  <th class="p-3">Kategori</th>
+                  <th class="p-3">Waktu</th>
+                  <th class="p-3">Lokasi / Tautan</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 pr-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardMeetingsTable" class="divide-y divide-slate-100 text-slate-700">
+                <!-- Loaded by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= TAB 1: JADWAL RAPAT & KELOLA ANGGOTA (PRA-RAPAT) ================= -->
+      <section id="tab-schedule" class="tab-pane hidden space-y-5">
+        <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-2xs space-y-5">
+          
+          <!-- Header Pra-Rapat dengan Segmented Controls -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-calendar-check text-slate-800"></i> Pra-Rapat
+              </h2>
+            </div>
+
+            <!-- Tab Pills: Jadwal Rapat vs Kelola Anggota -->
+            <div class="inline-flex rounded-lg border border-slate-300 p-1 bg-slate-100 text-xs shrink-0">
+              <button type="button" id="subtab-btn-jadwal" onclick="switchPraRapatSubTab('jadwal')" class="px-3.5 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-2xs flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-calendar-plus text-slate-700"></i> Jadwal Rapat
+              </button>
+              <button type="button" id="subtab-btn-anggota" onclick="switchPraRapatSubTab('anggota')" class="px-3.5 py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-users-gear text-slate-600"></i> Kelola Anggota
+              </button>
+            </div>
+          </div>
+
+          <!-- ================= SUB-PANEL 1: FORM BUAT JADWAL RAPAT ================= -->
+          <div id="praRapatSubJadwal" class="space-y-4">
+            <div class="flex items-center justify-between pb-1">
+              <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-file-pen text-slate-700"></i> Jadwal Rapat Baru
+              </h3>
+              <span class="text-[11px] text-slate-400">* Kolom wajib diisi</span>
+            </div>
+
+            <form id="formNewMeeting" onsubmit="handleCreateMeeting(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Judul / Topik Rapat *</label>
+                  <input type="text" id="meetTitle" required placeholder="Contoh: Rapat Koordinasi Evaluasi Proyek Bulanan" class="w-full px-3 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Rapat</label>
+                  <select id="meetCategory" class="w-full px-3 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+                    <option value="Koordinasi">Rapat Koordinasi</option>
+                    <option value="Evaluasi">Rapat Evaluasi Mingguan</option>
+                    <option value="Teknis">Rapat Teknis & Pembahasan</option>
+                    <option value="Pleno">Rapat Pleno / Manajemen</option>
+                    <option value="Lainnya">Lainnya</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pelaksanaan *</label>
+                  <input type="date" id="meetDate" required class="w-full px-3 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Mulai *</label>
+                    <input type="time" id="meetStartTime" value="09:00" required class="w-full px-3 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Selesai *</label>
+                    <input type="time" id="meetEndTime" value="11:00" required class="w-full px-3 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                  </div>
+                </div>
+
+                <!-- Area Tautan / Ruangan Rapat Sesuai Pilihan di Sidebar -->
+                <div class="md:col-span-2 bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+                  <input type="hidden" id="meetLocationType" value="google_meet">
+
+                  <!-- Banner Aksi 1-Klik Buka Aplikasi & Panduan -->
+                  <div id="platformLauncherBanner" class="p-2.5 rounded-lg border text-xs transition">
+                    <!-- Populated by JS -->
+                  </div>
+
+                  <!-- Kolom Link / Ruangan Rapat -->
+                  <div class="space-y-1.5 pt-1">
+                    <div class="flex items-center justify-between text-xs">
+                      <span id="locationDetailLabel" class="font-semibold text-slate-700">Link Rapat:</span>
+                      <span class="text-[11px] text-slate-400">Pastikan link valid agar sekali klik langsung masuk</span>
+                    </div>
+
+                    <div class="relative">
+                      <input type="text" id="meetLocationDetail" required placeholder="Tempel / Paste link pertemuan di sini..." class="w-full pl-9 pr-32 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+                      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400" id="platformInputIcon">
+                        <i class="fa-solid fa-link text-xs"></i>
+                      </div>
+                      <div class="absolute inset-y-0 right-1 flex items-center pr-1.5 gap-1">
+                        <button type="button" onclick="pasteLocationLink()" class="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded transition flex items-center gap-1" title="Tempel otomatis dari Clipboard">
+                          <i class="fa-solid fa-paste text-[10px]"></i> Tempel
+                        </button>
+                        <button type="button" onclick="testLocationLink()" id="btnTestLocationLink" class="px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 rounded transition flex items-center gap-1" title="Uji link di tab baru">
+                          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Tes
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Quick room selector chips (for offline) -->
+                    <div id="quickRoomsContainer" class="hidden flex flex-wrap items-center gap-1.5 pt-1">
+                      <span class="text-[11px] text-slate-500 font-medium">Pilihan Ruangan Cepat:</span>
+                      <button type="button" onclick="fillRoomQuick('Ruang Rapat Utama (Lt. 2)')" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[11px] text-slate-700 font-medium transition shadow-2xs">Ruang Utama Lt. 2</button>
+                      <button type="button" onclick="fillRoomQuick('Ruang Rapat Eksekutif (Lt. 3)')" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[11px] text-slate-700 font-medium transition shadow-2xs">Ruang Eksekutif Lt. 3</button>
+                      <button type="button" onclick="fillRoomQuick('Ruang Diskusi & Project (Lt. 1)')" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[11px] text-slate-700 font-medium transition shadow-2xs">Ruang Diskusi Lt. 1</button>
+                      <button type="button" onclick="fillRoomQuick('Ruang Training (Lt. 2)')" class="px-2.5 py-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[11px] text-slate-700 font-medium transition shadow-2xs">Ruang Training Lt. 2</button>
+                    </div>
+                  </div>
+                </div>
+
+
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Agenda Pembahasan</label>
+                  <textarea id="meetAgenda" rows="3" placeholder="Tuliskan poin-poin agenda yang akan dibahas..." class="w-full px-3 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none"></textarea>
+                </div>
+
+                <!-- Undangan Peserta Rapat (Pilihan Anggota & Tambah Email Langsung) -->
+                <div class="md:col-span-2 bg-slate-50 p-4 rounded border border-slate-200 space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <label class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <i class="fa-solid fa-users text-slate-600"></i> Peserta Rapat (Penerima Undangan & Notulensi)
+                    </label>
+                    <button type="button" onclick="selectAllAttendees()" class="text-[11px] text-slate-700 font-semibold hover:underline">
+                      Pilih Semua Anggota
+                    </button>
+                  </div>
+                  
+                  <div id="attendeesCheckboxList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                    <!-- Populated by JS -->
+                  </div>
+
+                  <!-- Tambah Peserta Baru Langsung dengan Nama & Email -->
+                  <div class="pt-2.5 border-t border-slate-200/80 space-y-2">
+                    <span class="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
+                      <i class="fa-solid fa-user-plus text-indigo-600"></i> Tambah Nama & Email Peserta Lainnya:
+                    </span>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <input type="text" id="customAttName" placeholder="Nama Peserta (contoh: Pak Bambang)" class="flex-1 px-3 py-1.5 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+                      <input type="email" id="customAttEmail" placeholder="Email Peserta (contoh: bambang@gmail.com)" class="flex-1 px-3 py-1.5 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+                      <button type="button" onclick="addCustomAttendee()" class="px-3.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shrink-0 transition flex items-center justify-center gap-1 shadow-2xs">
+                        <i class="fa-solid fa-plus text-[10px]"></i> Tambah
+                      </button>
+                    </div>
+
+                    <!-- List Tag Peserta Tambahan -->
+                    <div id="customAttendeesTagList" class="flex flex-wrap gap-1.5 pt-1 empty:hidden">
+                      <!-- Rendered by JS -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Opsi Kirim Undangan Email Otomatis -->
+                <div class="md:col-span-2 flex items-center justify-between p-3 bg-slate-50 rounded border border-slate-200">
+                  <label class="flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer select-none">
+                    <input type="checkbox" id="chkAutoSendEmail" checked class="rounded text-slate-900 focus:ring-slate-800">
+                    <span>Kirim undangan & link rapat otomatis ke email peserta</span>
+                  </label>
+                  <button type="button" onclick="openEmailConfigModal()" class="text-[11px] text-indigo-700 hover:text-indigo-900 font-semibold flex items-center gap-1 transition">
+                    <i class="fa-solid fa-gear text-[10px]"></i> Pengaturan Email
+                  </button>
+                </div>
+
+              </div>
+
+              <div class="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+                <button type="reset" class="px-4 py-2 rounded border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">Reset</button>
+                <button type="submit" class="px-5 py-2 rounded bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+                  <i class="fa-solid fa-paper-plane text-[10px]"></i> Simpan Jadwal Rapat
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- ================= SUB-PANEL 2: KELOLA ANGGOTA & AKUN TIM ================= -->
+          <div id="praRapatSubAnggota" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-lg border border-slate-200">
+              <div>
+                <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-users-gear text-slate-700"></i> Kelola Anggota
+                </h3>
+              </div>
+
+              <button type="button" onclick="openAddUserModal()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs shrink-0">
+                <i class="fa-solid fa-user-plus text-[10px]"></i> Tambah Anggota
+              </button>
+            </div>
+
+            <!-- Tabel Pengguna -->
+            <div class="overflow-x-auto rounded-lg border border-slate-200">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="p-3 pl-4">Nama Lengkap</th>
+                    <th class="p-3">Jabatan</th>
+                    <th class="p-3">Divisi / Bagian</th>
+                    <th class="p-3">Email</th>
+                    <th class="p-3">Peran (Role)</th>
+                    <th class="p-3 pr-4 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-slate-100 text-slate-700 bg-white">
+                  <!-- Loaded by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: RUANG NOTULENSI (SAAT RAPAT) ================= -->
+      <section id="tab-in-meeting" class="tab-pane hidden space-y-5">
+        <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-2xs space-y-5">
+          
+          <!-- Select Rapat Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-slate-800"></i> Ruang Notulensi
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-600">Pilih Rapat:</label>
+              <select id="activeMeetingSelect" onchange="loadMeetingForNoting(this.value)" class="text-xs font-semibold bg-white border border-slate-300 text-slate-800 rounded px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-slate-800">
+                <!-- Loaded by JS -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Active Meeting Info Banner Standar -->
+          <div id="activeMeetingCard" class="bg-slate-50 p-4 rounded border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <!-- Loaded by JS -->
+          </div>
+
+          <!-- Layout: Presensi di Kiri, Editor di Kanan (Mendukung Landscape & Portrait Otomatis) -->
+          <div id="notingLayoutGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Kolom Kiri: Presensi Peserta -->
+            <div id="attendanceCol" class="bg-slate-50 p-5 rounded-lg border border-slate-200 space-y-3.5 lg:col-span-4">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <h3 class="font-bold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-user-check text-slate-700"></i> Presensi Kehadiran
+                </h3>
+                <span id="attendanceSummary" class="text-xs font-semibold text-slate-800 bg-white px-2.5 py-0.5 rounded border border-slate-200 shadow-2xs">0 Hadir</span>
+              </div>
+
+              <div id="attendanceLiveList" class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                <!-- Loaded by JS -->
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: Editor Notulensi & Dikte Suara -->
+            <div id="editorCol" class="lg:col-span-8 space-y-5">
+              
+              <!-- Voice Dictation Studio Card (Desain Luas, Teratur & Rapi) -->
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3 shadow-2xs">
+                
+                <!-- Baris 1: Header Dikte & Tombol Utama -->
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div id="micIndicatorIcon" class="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm shrink-0 shadow-2xs transition">
+                      <i class="fa-solid fa-microphone"></i>
+                    </div>
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h4 class="text-xs font-bold text-slate-900">Dikte Suara</h4>
+                        <span id="micLiveBadge" class="hidden text-[9px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full animate-pulse flex items-center gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span> LIVE
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btnVoiceDictation" onclick="toggleVoiceDictation()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-2 shadow-2xs shrink-0">
+                    <i class="fa-solid fa-microphone text-xs"></i> <span id="voiceBtnText">Mulai Dikte Suara</span>
+                  </button>
+                </div>
+
+                <!-- Baris 2: Pengaturan Sensitivitas & Bahasa (Terpisah Rapi, Tidak Menumpuk) -->
+                <div class="pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                      <i class="fa-solid fa-sliders text-slate-400"></i> Pengaturan:
+                    </span>
+                    <!-- Pilihan Sensitivitas Mikrofon -->
+                    <select id="voiceSensitivitySelect" onchange="changeVoiceSensitivity(this.value)" class="text-xs bg-white border border-slate-300 rounded px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-800 shadow-2xs">
+                      <option value="high" selected>⚡ Sensitivitas Tinggi (Rekomendasi)</option>
+                      <option value="max">🔥 Sensitivitas Ekstra (Suara Pelan / Jauh)</option>
+                      <option value="normal">🔉 Sensitivitas Standar</option>
+                    </select>
+
+                    <!-- Pilihan Bahasa Suara -->
+                    <select id="voiceLangSelect" onchange="changeVoiceLang(this.value)" class="text-xs bg-white border border-slate-300 rounded px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-800 shadow-2xs">
+                      <option value="id-ID" selected>🇮🇩 Bahasa Indonesia</option>
+                      <option value="en-US">🇬🇧 English (US)</option>
+                    </select>
+                  </div>
+
+                  <span class="text-[11px] text-slate-400 flex items-center gap-1">
+                    <i class="fa-solid fa-bolt text-indigo-500"></i> High-Gain Booster Aktif
+                  </span>
+                </div>
+
+                <!-- Baris 3: Live Audio Level Meter (VU Meter Desibel) -->
+                <div id="micVolumeContainer" class="hidden flex items-center gap-3 bg-white px-3 py-2 rounded-lg border border-slate-200 text-xs">
+                  <span class="text-slate-600 text-[10px] font-bold uppercase tracking-wider shrink-0 flex items-center gap-1.5">
+                    <i class="fa-solid fa-volume-high text-indigo-600"></i> Sinyal Suara:
+                  </span>
+                  <div class="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                    <div id="micVolumeLevel" class="h-full bg-emerald-500 w-0 transition-all duration-75"></div>
+                  </div>
+                  <span id="micSensitivityTag" class="text-[9px] font-mono font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Boost x2.5</span>
+                </div>
+
+                <!-- Baris 4: Live Auto-Typing Indicator -->
+                <div id="liveVoiceInterim" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-950 flex items-center justify-between gap-2 transition animate-fade-in">
+                  <div class="flex items-center gap-1.5 text-emerald-700 text-xs shrink-0 font-bold">
+                    <i class="fa-solid fa-pen-nib fa-bounce"></i>
+                    <span class="text-[10px] uppercase tracking-wider">Mengetik Otomatis:</span>
+                  </div>
+                  <span id="liveVoiceInterimText" class="font-medium text-slate-800 italic truncate flex-1">...</span>
+                  <span class="text-[9px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-300 shrink-0">
+                    <i class="fa-solid fa-check text-[8px] mr-0.5"></i> Langsung Masuk Catatan
+                  </span>
+                </div>
+
+              </div>
+
+              <!-- Pembahasan Rapat -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="block text-xs sm:text-sm font-semibold text-slate-700">
+                    Catatan Pembahasan *
+                  </label>
+                  <button type="button" id="btnPolishNotes" onclick="polishLiveNotesWithAI()" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded transition flex items-center gap-1.5 shadow-2xs" title="Rapikan kata-kata hasil dikte suara menjadi poin notulensi profesional secara otomatis">
+                    <i class="fa-solid fa-wand-magic-sparkles text-[11px] text-indigo-600"></i>
+                    <span>Rapikan Dikte dengan AI</span>
+                  </button>
+                </div>
+                <textarea id="liveNotes" rows="14" placeholder="Tuliskan catatan jalannya rapat di sini (atau gunakan tombol Dikte Suara)..." class="w-full p-4 rounded-lg border border-slate-300 text-sm sm:text-[15px] focus:ring-1 focus:ring-slate-800 focus:outline-none leading-relaxed min-h-[320px] shadow-2xs"></textarea>
+              </div>
+
+              <!-- Keputusan Rapat -->
+              <div>
+                <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">
+                  Keputusan Rapat *
+                </label>
+                <textarea id="liveDecisions" rows="4" placeholder="Contoh format:&#10;1. Poin kesepakatan pertama...&#10;2. Poin kesepakatan kedua..." class="w-full p-3.5 rounded-lg border border-slate-300 text-sm focus:ring-1 focus:ring-slate-800 focus:outline-none bg-emerald-50/20 min-h-[110px] leading-relaxed shadow-2xs"></textarea>
+              </div>
+
+              <!-- Quick Action Items -->
+              <div class="bg-slate-50 p-4 rounded border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i class="fa-solid fa-thumbtack text-slate-700"></i> Tambah Tindak Lanjut
+                  </h4>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input type="text" id="quickActionTitle" placeholder="Tugas yang harus dikerjakan..." class="sm:col-span-1 px-3 py-1.5 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                  <select id="quickActionPic" class="px-2 py-1.5 rounded border border-slate-300 text-xs bg-white focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                    <!-- Populated by JS -->
+                  </select>
+                  <div class="flex gap-1.5">
+                    <input type="date" id="quickActionDue" class="w-full px-2 py-1.5 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none">
+                    <button type="button" onclick="handleQuickAddAction()" class="px-3 py-1.5 rounded bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition shrink-0">
+                      <i class="fa-solid fa-plus text-[10px]"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="liveMeetingActionList" class="space-y-1.5 pt-1">
+                  <!-- Loaded by JS -->
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200">
+                <button type="button" onclick="saveMeetingNotes(false)" class="px-4 py-2 rounded border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-floppy-disk text-slate-500"></i> Simpan Draf Notulensi
+                </button>
+
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="handleSendMeetingSummaryFromLive()" class="px-3.5 py-2 rounded bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-semibold shadow-2xs transition flex items-center gap-1.5" title="Kirim Rangkuman & Keputusan Rapat ke Email Seluruh Peserta">
+                    <i class="fa-solid fa-paper-plane text-[10px] text-amber-300"></i> Kirim Rangkuman ke Email
+                  </button>
+                  <button type="button" onclick="saveMeetingNotes(true)" class="px-5 py-2 rounded bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-check text-[11px]"></i> Simpan & Ajukan
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      
+
+      <!-- ================= TAB 3: TRANSKRIPSI REKAMAN AUDIO (RAPAT ONLINE) ================= -->
+      <section id="tab-transcribe" class="tab-pane hidden space-y-5">
+        <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-2xs space-y-5">
+          
+          <!-- Header Studio Transkripsi -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i class="fa-solid fa-file-audio text-indigo-700"></i> Transkripsi Audio
+                </h2>
+                <span class="text-[10px] bg-indigo-50 text-indigo-700 font-bold px-2 py-0.5 rounded border border-indigo-200">
+                  Online
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-600">Pilih Rapat Terkait:</label>
+              <select id="transcribeMeetingSelect" onchange="loadTranscribeMeetingInfo(this.value)" class="text-xs font-semibold bg-white border border-slate-300 text-slate-800 rounded px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-slate-800">
+                <!-- Loaded by JS -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Card Informasi Rapat yang Dipilih -->
+          <div id="transcribeMeetingCard" class="bg-slate-50 p-4 rounded border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Studio Grid: 2 Kolom (Kiri: Unggah & Player, Kanan: Hasil Teks Mentah & Rangkuman) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Kolom Kiri: Unggah & Pemutar Rekaman (5 Kolom) -->
+            <div class="lg:col-span-5 space-y-4">
+              
+              <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
+                <div class="border-b border-slate-200 pb-2">
+                  <h3 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-cloud-arrow-up text-slate-700"></i> Unggah Audio
+                  </h3>
+                </div>
+
+                <!-- Dropzone Area (Mendukung Multi-Audio / Banyak Berkas Sekaligus) -->
+                <div onclick="document.getElementById('studioAudioInput').click()" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-white hover:bg-slate-50/60 rounded-xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center space-y-2.5 group shadow-2xs">
+                  <input type="file" id="studioAudioInput" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg" multiple onchange="handleStudioAudioSelect(event)" class="hidden">
+                  <div class="w-12 h-12 rounded-full bg-slate-100 group-hover:bg-indigo-50 text-slate-600 group-hover:text-indigo-600 flex items-center justify-center transition shadow-2xs">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                  </div>
+                  <div>
+                    <span class="text-sm font-bold text-slate-900 block">Pilih Berkas Audio</span>
+                    <span class="text-[11px] text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100 font-bold mt-1.5 inline-block">Format: MP3, WAV, M4A, OGG</span>
+                  </div>
+                </div>
+
+                <!-- Info Berkas & Audio Player Terpilih (Daftar Multi-Audio) -->
+                <div id="studioPlayerBox" class="hidden space-y-3 bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
+                  
+                  <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                    <div>
+                      <span class="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-check text-indigo-700"></i> Berkas Audio (<span id="studioFileCount">0</span>)
+                      </span>
+                    </div>
+                    <button type="button" onclick="cancelAllStudioAudio()" class="text-rose-600 hover:text-rose-800 text-xs font-semibold flex items-center gap-1">
+                      <i class="fa-solid fa-trash-can text-xs"></i> Hapus
+                    </button>
+                  </div>
+
+                  <!-- Container Kartu-Kartu Berkas Audio -->
+                  <div id="studioAudioFilesList" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                    <!-- Populated dynamically by JS -->
+                  </div>
+
+                  <!-- Tombol Tambah Berkas Lagi -->
+                  <div class="pt-2 flex items-center justify-between border-t border-slate-100">
+                    <button type="button" onclick="document.getElementById('studioAudioInput').click()" class="text-indigo-700 hover:text-indigo-900 text-xs font-bold flex items-center gap-1.5">
+                      <i class="fa-solid fa-plus text-xs"></i> Tambah Berkas
+                    </button>
+                  </div>
+                  
+                  <!-- Tombol Eksekusi Transkripsi Seluruh Audio -->
+                  <button type="button" id="btnRunTranscribe" onclick="runStudioTranscription()" class="w-full py-2.5 px-4 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-2xs mt-1">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                    <span>Mulai Transkripsi (<span id="btnTranscribeCount">0</span>)</span>
+                  </button>
+                </div>
+
+                <!-- Animasi Progress Bar Pemrosesan -->
+                <div id="studioProgressBar" class="hidden space-y-2 p-3.5 rounded-lg bg-indigo-50 border border-indigo-200">
+                  <div class="flex items-center justify-between text-xs">
+                    <span id="studioStatusText" class="text-indigo-950 font-bold flex items-center gap-1.5">
+                      <i class="fa-solid fa-spinner fa-spin text-indigo-700"></i> Memproses rekaman suara...
+                    </span>
+                    <span id="studioStatusPercent" class="font-mono text-indigo-800 font-bold">25%</span>
+                  </div>
+                  <div class="w-full bg-indigo-200/70 h-2.5 rounded-full overflow-hidden">
+                    <div id="studioProgressBarFill" class="bg-indigo-600 h-full transition-all duration-300" style="width: 25%"></div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- Kolom Kanan: Dua Kotak Hasil Pemrosesan Suara (7 Kolom) -->
+            <div class="lg:col-span-7 space-y-4">
+
+              <!-- KOTAK 1: Transkrip Lengkap Percakapan Audio (Speech-to-Text Mentah) -->
+              <div class="bg-white rounded-lg border border-slate-200 p-5 shadow-2xs space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-900">1. Transkrip Percakapan</h3>
+                  </div>
+                  <button type="button" onclick="copyTranscriptToClipboard()" class="text-xs text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1">
+                    <i class="fa-regular fa-copy text-slate-400"></i> Salin Teks
+                  </button>
+                </div>
+                <textarea id="studioRawTranscript" rows="12" readonly placeholder="Hasil transkripsi percakapan lengkap dari rekaman suara akan muncul di sini setelah diproses..." class="w-full font-mono text-xs sm:text-[13px] leading-relaxed p-4 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none min-h-[280px] shadow-2xs"></textarea>
+              </div>
+
+              <!-- KOTAK 2: Rangkuman Pembahasan & Poin Keputusan Hasil Ekstraksi -->
+              <div class="bg-white rounded-lg border border-slate-200 p-5 shadow-2xs space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                    <h3 class="text-xs sm:text-sm font-bold text-slate-900">2. Rangkuman & Keputusan</h3>
+                  </div>
+                  <span class="text-[11px] bg-emerald-50 text-emerald-800 font-bold px-2.5 py-0.5 rounded border border-emerald-200">
+                    Siap Diterapkan
+                  </span>
+                </div>
+
+                <div class="space-y-3 text-xs sm:text-[13px]">
+                  <div>
+                    <label class="block text-xs sm:text-[13px] font-bold text-slate-700 mb-1.5">Rangkuman:</label>
+                    <textarea id="studioSummaryNotes" rows="7" placeholder="Ringkasan poin pembahasan hasil analisis rekaman suara..." class="w-full text-xs sm:text-[13px] leading-relaxed p-3.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-800 min-h-[160px] shadow-2xs"></textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs sm:text-[13px] font-bold text-slate-700 mb-1.5">Keputusan:</label>
+                    <textarea id="studioSummaryDecisions" rows="3" placeholder="Kesepakatan dan butir keputusan hasil rekaman..." class="w-full text-xs sm:text-[13px] leading-relaxed p-3.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-800 bg-emerald-50/20 min-h-[90px] shadow-2xs"></textarea>
+                  </div>
+                </div>
+
+                <!-- Tombol Terapkan ke Notulensi Rapat -->
+                <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <button type="button" onclick="switchTab('in-meeting')" class="text-xs sm:text-sm text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left text-slate-400 text-xs"></i> Buka di Ruang Notulensi
+                  </button>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="handleSendMeetingSummaryFromStudio()" class="px-4 py-2.5 rounded-lg bg-indigo-900 hover:bg-indigo-800 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-2xs" title="Kirim Hasil Rangkuman Ini Langsung ke Email Seluruh Peserta">
+                      <i class="fa-solid fa-paper-plane text-xs text-amber-300"></i> Kirim Rangkuman ke Email
+                    </button>
+                    <button type="button" id="btnApplyStudioNotes" onclick="applyStudioNotesToMeeting()" disabled class="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-2xs">
+                      <i class="fa-solid fa-file-export text-xs"></i> Terapkan ke Notulensi
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      
+
+      <!-- ================= TAB 4: TINDAK LANJUT (ACTION ITEMS) ================= -->
+      <section id="tab-actions" class="tab-pane hidden space-y-5">
+        <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-2xs space-y-5">
+          
+          <!-- Baris 1: Header & Tombol Tambah Tugas -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-list-check text-slate-800"></i> <span data-i18n="actionsHeaderTitle">Pelacakan Tindak Lanjut</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5" data-i18n="actionsHeaderSubtitle">Pantau eksekusi tugas hasil notulensi rapat PT Nexwave secara terpusat</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openCreateActionModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span data-i18n="btnNewAction">Tambah Tugas Baru</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Baris 2: Ringkasan Progres & Completion Rate Tracker -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3 sm:gap-6 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-500 font-medium text-[11px]" data-i18n="statTotal">Total Tugas:</span>
+                <span id="actionStatTotal" class="font-bold text-slate-900 text-sm">0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span class="text-slate-500 font-medium text-[11px]" data-i18n="statPending">Menunggu:</span>
+                <span id="actionStatPending" class="font-bold text-amber-700">0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                <span class="text-slate-500 font-medium text-[11px]" data-i18n="statInProgress">Dikerjakan:</span>
+                <span id="actionStatInProgress" class="font-bold text-blue-700">0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <span class="text-slate-500 font-medium text-[11px]" data-i18n="statOnHold">Terkendala:</span>
+                <span id="actionStatOnHold" class="font-bold text-rose-700">0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-purple-600"></span>
+                <span class="text-slate-500 font-medium text-[11px]" data-i18n="statReview">Butuh Review:</span>
+                <span id="actionStatReview" class="font-bold text-purple-700">0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                <span class="text-slate-500 font-medium text-[11px]" data-i18n="statCompleted">Selesai:</span>
+                <span id="actionStatCompleted" class="font-bold text-emerald-700">0</span>
+              </div>
+            </div>
+
+            <!-- Bilah Persentase Penyelesaian -->
+            <div class="flex items-center gap-3 shrink-0 min-w-[200px]">
+              <span class="text-[11px] font-semibold text-slate-600" data-i18n="completionRate">Tingkat Penyelesaian:</span>
+              <div class="flex-1 bg-slate-200 h-2.5 rounded-full overflow-hidden border border-slate-300 min-w-[80px]">
+                <div id="actionProgressBar" class="h-full bg-emerald-500 transition-all duration-300 w-0"></div>
+              </div>
+              <span id="actionProgressText" class="font-bold text-xs text-emerald-700 w-9 text-right font-mono">0%</span>
+            </div>
+          </div>
+
+          <!-- Baris 3: Filter Toolbar (Pencarian, Status, Rapat, Tugas Saya, View Toggle) -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="actionSearchInput" oninput="filterActionItemsSearch()" data-i18n-placeholder="searchPlaceholder" placeholder="Cari tugas, PIC, atau rapat..." class="text-xs px-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800 bg-white shadow-2xs w-48 sm:w-60">
+              
+              <!-- Filter Rapat -->
+              <select id="actionMeetingFilter" onchange="filterActionItemsMeeting(this.value)" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-800 shadow-2xs max-w-[180px]">
+                <option value="all" data-i18n="allMeetings">Semua Rapat</option>
+              </select>
+
+              <!-- Filter Status -->
+              <select id="actionStatusFilter" onchange="filterActionItems(this.value)" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-800 shadow-2xs">
+                <option value="all" data-i18n="allStatuses">Semua Status</option>
+                <option value="pending" data-i18n="colPending">Menunggu</option>
+                <option value="in_progress" data-i18n="colInProgress">Sedang Dikerjakan</option>
+                <option value="on_hold" data-i18n="colOnHold">Terkendala / On Hold</option>
+                <option value="review" data-i18n="colReview">Butuh Review</option>
+                <option value="completed" data-i18n="colCompleted">Selesai</option>
+              </select>
+
+              <!-- Toggle Tugas Saya -->
+              <button type="button" id="btnMyTasksFilter" onclick="toggleMyTasksFilter()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs">
+                <i class="fa-solid fa-user text-[11px] text-slate-500"></i>
+                <span data-i18n="myTasks">Tugas Saya</span>
+              </button>
+            </div>
+
+            <!-- View Switcher (Kanban vs Tabel) -->
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+              <button type="button" id="btnViewKanban" onclick="switchActionView('kanban')" class="px-2.5 py-1 rounded-md text-xs font-bold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-2xs">
+                <i class="fa-solid fa-table-columns text-[11px]"></i>
+                <span class="hidden sm:inline" data-i18n="viewKanban">Papan Kanban</span>
+              </button>
+              <button type="button" id="btnViewTable" onclick="switchActionView('table')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-table-list text-[11px]"></i>
+                <span class="hidden sm:inline" data-i18n="viewTable">Tabel Ringkasan</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- VIEW 1: 5 Kolom Tahapan Status Tugas (Papan Kanban) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5" id="actionKanbanBoard">
+            
+            <!-- 1. Menunggu -->
+            <div class="bg-slate-50 rounded-lg border border-slate-200 p-3.5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> <span data-i18n="colPending">Menunggu</span>
+                </h4>
+                <span id="countPending" class="text-xs font-bold bg-white text-slate-700 px-2 py-0.5 rounded border border-slate-200 shadow-2xs">0</span>
+              </div>
+              <div id="colPending" class="space-y-2.5 min-h-64">
+                <!-- Cards -->
+              </div>
+            </div>
+
+            <!-- 2. Sedang Dikerjakan -->
+            <div class="bg-slate-50 rounded-lg border border-slate-200 p-3.5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> <span data-i18n="colInProgress">Dikerjakan</span>
+                </h4>
+                <span id="countInProgress" class="text-xs font-bold bg-white text-slate-700 px-2 py-0.5 rounded border border-slate-200 shadow-2xs">0</span>
+              </div>
+              <div id="colInProgress" class="space-y-2.5 min-h-64">
+                <!-- Cards -->
+              </div>
+            </div>
+
+            <!-- 3. On Hold / Blocked -->
+            <div class="bg-slate-50 rounded-lg border border-rose-200 bg-rose-50/30 p-3.5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-rose-200">
+                <h4 class="text-xs font-bold text-rose-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span> <span data-i18n="colOnHold">On Hold</span>
+                </h4>
+                <span id="countOnHold" class="text-xs font-bold bg-white text-rose-700 px-2 py-0.5 rounded border border-rose-200 shadow-2xs">0</span>
+              </div>
+              <div id="colOnHold" class="space-y-2.5 min-h-64">
+                <!-- Cards -->
+              </div>
+            </div>
+
+            <!-- 4. Butuh Review -->
+            <div class="bg-slate-50 rounded-lg border border-slate-200 p-3.5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span> <span data-i18n="colReview">Butuh Review</span>
+                </h4>
+                <span id="countReview" class="text-xs font-bold bg-white text-slate-700 px-2 py-0.5 rounded border border-slate-200 shadow-2xs">0</span>
+              </div>
+              <div id="colReview" class="space-y-2.5 min-h-64">
+                <!-- Cards -->
+              </div>
+            </div>
+
+            <!-- 5. Selesai -->
+            <div class="bg-slate-50 rounded-lg border border-slate-200 p-3.5 space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> <span data-i18n="colCompleted">Selesai</span>
+                </h4>
+                <span id="countCompleted" class="text-xs font-bold bg-white text-slate-700 px-2 py-0.5 rounded border border-slate-200 shadow-2xs">0</span>
+              </div>
+              <div id="colCompleted" class="space-y-2.5 min-h-64">
+                <!-- Cards -->
+              </div>
+            </div>
+
+          </div>
+
+          <!-- VIEW 2: Tabel Ringkasan Eksekutif (Table View) -->
+          <div id="actionTableView" class="hidden overflow-x-auto rounded-lg border border-slate-200 shadow-2xs">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3 text-center w-10">#</th>
+                  <th class="py-2.5 px-3" data-i18n="thTask">Tugas Tindak Lanjut</th>
+                  <th class="py-2.5 px-3" data-i18n="thMeeting">Rapat Asal</th>
+                  <th class="py-2.5 px-3" data-i18n="thPic">PIC Penanggung Jawab</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap" data-i18n="thDueDate">Tenggat Waktu</th>
+                  <th class="py-2.5 px-3 text-center" data-i18n="thStatus">Status</th>
+                  <th class="py-2.5 px-3" data-i18n="thNotes">Bukti / Catatan Hasil</th>
+                  <th class="py-2.5 px-3 text-center w-28" data-i18n="thAction">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="actionTableBody" class="divide-y divide-slate-200 bg-white">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+      
+
+      
+
+      <!-- ================= TAB 5: PERSETUJUAN (APPROVAL) ================= -->
+      <section id="tab-approvals" class="tab-pane hidden space-y-5">
+        <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-2xs space-y-5">
+          
+          <div class="pb-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-stamp text-amber-600"></i> Persetujuan Risalah
+              </h2>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 bg-amber-50 text-amber-800 rounded border border-amber-200">
+              Khusus Pimpinan
+            </span>
+          </div>
+
+          <!-- Pending Approvals List -->
+          <div id="pendingApprovalsList" class="space-y-4">
+            <!-- Loaded by JS -->
+          </div>
+
+        </div>
+      </section>
+
+      
+
+      
+
+      <!-- ================= TAB 6: ARSIP & UNDUH PDF ================= -->
+      <section id="tab-archive" class="tab-pane hidden space-y-5">
+        <div class="bg-white rounded-lg border border-slate-200 p-6 shadow-2xs space-y-5">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-folder-open text-slate-800"></i> Arsip Dokumen
+              </h2>
+            </div>
+
+            <!-- Search and Filter -->
+            <div class="flex items-center gap-2">
+              <input type="text" id="archiveSearchInput" oninput="loadArchiveMeetings()" placeholder="Cari topik rapat..." class="text-xs px-3 py-1.5 rounded border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800">
+              <select id="archiveStatusFilter" onchange="loadArchiveMeetings()" class="text-xs font-semibold bg-white border border-slate-300 rounded px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-slate-800">
+                <option value="all">Semua Status</option>
+                <option value="approved">Disetujui (Approved)</option>
+                <option value="review">Menunggu Review</option>
+                <option value="draft">Draf</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Archive Table Standar -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100/70 text-slate-700 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="p-3 pl-4">No. Ref & Topik Rapat</th>
+                  <th class="p-3">Tanggal</th>
+                  <th class="p-3">Notulis</th>
+                  <th class="p-3">Disetujui Oleh</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 pr-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="archiveTableBody" class="divide-y divide-slate-100 text-slate-700">
+                <!-- Loaded by JS -->
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+      
+
+      
+
+      
+
+      
+
+      
+
+    </main>
+
+  </div>
+
+  <!-- ================= MODAL EDIT PENGGUNA ================= -->
+  <div id="userEditModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-user-pen text-slate-700"></i> Edit Data Anggota
+        </h3>
+        <button onclick="closeUserEditModal()" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="formEditUser" onsubmit="handleSaveUser(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="editUserId">
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+          <input type="text" id="editUserName" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Jabatan *</label>
+          <input type="text" id="editUserPosition" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Divisi / Departemen *</label>
+          <input type="text" id="editUserDepartment" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Alamat Email</label>
+          <input type="email" id="editUserEmail" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Peran dalam Rapat</label>
+          <select id="editUserRole" onchange="handleRoleSelectChange('edit')" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+            <option value="peserta">Peserta Rapat</option>
+            <option value="notulis">Notulis Rapat</option>
+            <option value="pimpinan">Pimpinan Rapat</option>
+            <option value="narasumber">Narasumber</option>
+            <option value="moderator">Moderator</option>
+            <option value="admin">Administrator Sistem</option>
+            <option value="custom">Lainnya</option>
+          </select>
+          <div id="editUserRoleCustomWrap" class="hidden mt-2">
+            <input type="text" id="editUserRoleCustom" placeholder="Ketikkan nama peran di sini..." class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none text-xs">
+          </div>
+        </div>
+
+        <!-- Tanda Tangan Digital Akun -->
+        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+          <label class="block font-semibold text-slate-700">Tanda Tangan Digital Akun</label>
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+            <div id="userEditSignPreview" class="h-12 flex items-center">
+              <span class="text-[11px] text-slate-400 italic">Belum ada tanda tangan tersimpan</span>
+            </div>
+            <button type="button" onclick="openSignatureDrawerForUser()" class="px-2.5 py-1.5 rounded bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 shadow-2xs flex items-center gap-1 transition">
+              <i class="fa-solid fa-pen text-slate-500"></i> <span id="btnUserEditSignText">Goreskan TTD</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeUserEditModal()" class="px-3.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-2xs">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL TAMBAH ANGGOTA BARU ================= -->
+  <div id="userAddModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-user-plus text-slate-700"></i> Tambah Anggota Tim Baru
+        </h3>
+        <button onclick="closeUserAddModal()" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="formAddUser" onsubmit="handleAddUser(event)" class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap *</label>
+          <input type="text" id="addUserName" required placeholder="Contoh: Rina Kusuma" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Jabatan *</label>
+          <input type="text" id="addUserPosition" required placeholder="Contoh: Staff Marketing" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Divisi / Departemen *</label>
+          <input type="text" id="addUserDepartment" required placeholder="Contoh: Divisi Pemasaran" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Alamat Email</label>
+          <input type="email" id="addUserEmail" placeholder="Contoh: rina@kantor.com" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Peran dalam Rapat</label>
+          <select id="addUserRole" onchange="handleRoleSelectChange('add')" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+            <option value="peserta">Peserta Rapat</option>
+            <option value="notulis">Notulis Rapat</option>
+            <option value="pimpinan">Pimpinan Rapat</option>
+            <option value="narasumber">Narasumber</option>
+            <option value="moderator">Moderator</option>
+            <option value="admin">Administrator Sistem</option>
+            <option value="custom">Lainnya</option>
+          </select>
+          <div id="addUserRoleCustomWrap" class="hidden mt-2">
+            <input type="text" id="addUserRoleCustom" placeholder="Ketikkan nama peran di sini..." class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none text-xs">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeUserAddModal()" class="px-3.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-2xs">Tambah Anggota</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PERSETUJUAN & TANDA TANGAN DIGITAL (HYBRID / TERSIMPAN) ================= -->
+  <div id="approvalSignModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+      
+      <div class="px-5 py-3.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-signature text-amber-700"></i> Pengesahan & Tanda Tangan Digital
+        </h3>
+        <button type="button" onclick="closeApprovalSignModal()" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <input type="hidden" id="signApprovalMeetingId">
+
+        <div class="bg-slate-50 p-3 rounded border border-slate-200 space-y-1">
+          <span class="text-[10px] text-slate-400 block font-semibold uppercase">Rapat yang Disahkan:</span>
+          <h4 id="signApprovalMeetingTitle" class="font-bold text-slate-900 text-xs">-</h4>
+          <p id="signApprovalMeetingMeta" class="text-[11px] text-slate-500">-</p>
+        </div>
+
+        <!-- Pilihan 1: Tanda Tangan Tersimpan Akun (Jika Ada) -->
+        <div id="savedSignatureSection" class="hidden space-y-2 bg-emerald-50/50 p-3 rounded-lg border border-emerald-200">
+          <div class="flex items-center justify-between">
+            <label class="font-semibold text-emerald-950 flex items-center gap-2 cursor-pointer text-xs">
+              <input type="radio" name="signMethod" id="optUseSavedSign" value="saved" checked onchange="toggleSignMethod(this.value)" class="text-slate-900 focus:ring-slate-800">
+              <span>Gunakan Tanda Tangan Tersimpan Akun Anda</span>
+            </label>
+            <span class="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">Tersimpan</span>
+          </div>
+          <div class="p-2 bg-white rounded border border-slate-200 flex items-center justify-center h-20 shadow-2xs">
+            <img id="savedSignaturePreviewImg" src="" alt="TTD Tersimpan" class="max-h-16 max-w-full object-contain">
+          </div>
+        </div>
+
+        <!-- Pilihan 2: Goreskan Tanda Tangan Baru (Kanvas Interaktif) -->
+        <div class="space-y-2">
+          <label class="font-semibold text-slate-800 flex items-center gap-2 cursor-pointer text-xs">
+            <input type="radio" name="signMethod" id="optDrawNewSign" value="draw" onchange="toggleSignMethod(this.value)" class="text-slate-900 focus:ring-slate-800">
+            <span id="labelSignNewOrDraw">Goreskan Tanda Tangan Baru di Bawah:</span>
+          </label>
+
+          <div id="canvasSignatureWrap" class="space-y-1.5">
+            <div class="relative border-2 border-dashed border-slate-300 rounded-lg bg-white overflow-hidden shadow-2xs">
+              <canvas id="signatureCanvas" width="460" height="140" class="w-full h-36 cursor-crosshair touch-none bg-white"></canvas>
+              <span class="absolute bottom-1 right-2 text-[10px] text-slate-400 pointer-events-none select-none">Area goresan tanda tangan</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-0.5">
+              <button type="button" onclick="clearSignatureCanvas()" class="text-slate-600 hover:text-slate-900 font-medium flex items-center gap-1 transition">
+                <i class="fa-solid fa-rotate-left text-xs"></i> Hapus / Ulangi Coretan
+              </button>
+              <label class="flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium select-none">
+                <input type="checkbox" id="chkSaveSignForFuture" checked class="rounded text-slate-900 focus:ring-slate-800">
+                <span>Simpan tanda tangan ini untuk semua rapat berikutnya</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Catatan Review Pimpinan -->
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Catatan Pengesahan:</label>
+          <input type="text" id="signApprovalReviewNotes" value="Telah diperiksa dan disetujui oleh Pimpinan." class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none text-xs">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeApprovalSignModal()" class="px-3.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Batal</button>
+          <button type="button" onclick="submitApprovalWithSignature()" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-2xs flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-check"></i> Sahkan & Bubuhkan Tanda Tangan
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL ONBOARDING / LOGIN EMAIL ================= -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[999] hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden text-xs my-auto">
+      
+      <!-- Header Visual Sleek -->
+      <div class="bg-slate-900 text-white p-5 text-center relative">
+        <button id="btnCloseLoginModal" type="button" onclick="closeLoginModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition" title="Tutup">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+        <div class="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center mx-auto mb-2.5 text-base font-black tracking-widest text-white shadow-inner">
+          MOM
+        </div>
+        <h2 class="text-base font-bold text-white">Pilih Akun & Hak Akses Sistem</h2>
+        <p class="text-xs text-slate-300 mt-1 max-w-xs mx-auto leading-relaxed">
+          Pilih profil pengguna untuk masuk ke sistem sesuai hak akses Anda.
+        </p>
+      </div>
+
+      <!-- Tab Switcher: Pilih Akun Hak Akses vs Hubungkan Email -->
+      <div class="flex border-b border-slate-200 bg-slate-50 text-xs">
+        <button type="button" id="tabBtnRoleLogin" onclick="switchLoginModalTab('role')" class="flex-1 py-2.5 font-bold text-slate-900 border-b-2 border-slate-900 bg-white flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-users text-blue-600"></i>
+          <span>Pilih Hak Akses</span>
+        </button>
+        <button type="button" id="tabBtnEmailLogin" onclick="switchLoginModalTab('email')" class="flex-1 py-2.5 font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-envelope text-slate-400"></i>
+          <span>Hubungkan Email</span>
+        </button>
+      </div>
+
+      <!-- VIEW 1: PILIH AKUN / HAK AKSES (SESUAI LAPORAN MAGANG / SKRIPSI) -->
+      <div id="loginRoleView" class="p-5 space-y-2.5">
+        <p class="text-[11px] text-slate-500 mb-2.5 text-center">Silakan klik salah satu akun di bawah untuk langsung masuk:</p>
+        
+        <!-- Administrator Sistem -->
+        <button type="button" onclick="quickSelectRoleAndLogin(5)" class="w-full p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/60 flex items-center gap-3 transition text-left group shadow-2xs">
+          <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0 group-hover:bg-blue-600 group-hover:text-white transition">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-slate-900 text-xs">Administrator Sistem</p>
+              <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-700 border border-blue-200">Admin</span>
+            </div>
+            <p class="text-[10px] text-slate-500 truncate mt-0.5">Kelola penuh sistem, daftar peserta, dan data master rapat</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-blue-600 transition"></i>
+        </button>
+
+        <!-- Pimpinan Rapat -->
+        <button type="button" onclick="quickSelectRoleAndLogin(1)" class="w-full p-3 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/60 flex items-center gap-3 transition text-left group shadow-2xs">
+          <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0 group-hover:bg-amber-600 group-hover:text-white transition">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-slate-900 text-xs">Pimpinan Rapat</p>
+              <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200">Pimpinan</span>
+            </div>
+            <p class="text-[10px] text-slate-500 truncate mt-0.5">Peninjauan, evaluasi, dan pengesahan (approval) notulensi resmi</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-amber-600 transition"></i>
+        </button>
+
+        <!-- Notulis Rapat -->
+        <button type="button" onclick="quickSelectRoleAndLogin(2)" class="w-full p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 flex items-center gap-3 transition text-left group shadow-2xs">
+          <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
+            <i class="fa-solid fa-pen-nib"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-slate-900 text-xs">Notulis Rapat</p>
+              <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">Notulis</span>
+            </div>
+            <p class="text-[10px] text-slate-500 truncate mt-0.5">Pencatatan jalannya rapat, rekaman transkripsi & draf notulen</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-emerald-600 transition"></i>
+        </button>
+
+        <!-- Peserta Rapat -->
+        <button type="button" onclick="quickSelectRoleAndLogin(3)" class="w-full p-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/60 flex items-center gap-3 transition text-left group shadow-2xs">
+          <div class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition">
+            <i class="fa-solid fa-user-check"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-slate-900 text-xs">Peserta Rapat</p>
+              <span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">Peserta</span>
+            </div>
+            <p class="text-[10px] text-slate-500 truncate mt-0.5">Konfirmasi presensi digital, tanda tangan & tindak lanjut tugas</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-indigo-600 transition"></i>
+        </button>
+      </div>
+
+      <!-- VIEW 2: Form Login / Hubungkan Email -->
+      <form id="formLoginEmail" onsubmit="handleLoginEmail(event)" class="p-5 space-y-3.5 hidden">
+        
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">
+            Email Anda <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <i class="fa-solid fa-envelope absolute left-3 top-3 text-slate-400"></i>
+            <input 
+              type="email" 
+              id="loginEmail" 
+              required 
+              placeholder="contoh: nama@gmail.com" 
+              class="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-800 text-xs shadow-2xs font-medium"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">
+            Nama Lengkap Anda <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute left-3 top-3 text-slate-400"></i>
+            <input 
+              type="text" 
+              id="loginName" 
+              required 
+              placeholder="contoh: Budi Santoso" 
+              class="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-800 text-xs shadow-2xs font-medium"
+            />
+          </div>
+        </div>
+
+        <!-- Kolom App Password Google -->
+        <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block font-semibold text-slate-800 text-xs">
+              Password Aplikasi Google
+            </label>
+            <a 
+              href="https://myaccount.google.com/apppasswords" 
+              target="_blank" 
+              rel="noopener"
+              class="text-[10px] text-indigo-700 hover:text-indigo-900 font-bold flex items-center gap-1 bg-white px-2 py-0.5 rounded border border-indigo-200 shadow-2xs transition"
+            >
+              <i class="fa-brands fa-google text-[10px]"></i> Ambil Sandi ↗
+            </a>
+          </div>
+          <div class="relative flex items-center">
+            <i class="fa-solid fa-key absolute left-3 text-indigo-500 pointer-events-none"></i>
+            <input 
+              type="password" 
+              id="loginAppPassword" 
+              placeholder="16 digit sandi aplikasi (opsional)" 
+              class="w-full pl-9 pr-10 py-2 rounded-lg border border-indigo-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600 text-xs shadow-2xs font-mono"
+            />
+            <button 
+              type="button" 
+              onclick="togglePasswordVisibility('loginAppPassword', 'toggleEyeLogin')" 
+              class="absolute right-2.5 p-1 text-slate-400 hover:text-indigo-600 transition" 
+              title="Lihat / Sembunyikan Password"
+            >
+              <i id="toggleEyeLogin" class="fa-solid fa-eye text-xs"></i>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-500 leading-normal">
+            Masukkan 16 huruf sandi aplikasi Google jika ingin langsung mengaktifkan pengiriman jadwal & notulensi rapat otomatis via Gmail.
+          </p>
+        </div>
+
+        <button 
+          type="submit" 
+          id="btnLoginSubmit"
+          class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition flex items-center justify-center gap-2 shadow-md"
+        >
+          <span>Masuk & Hubungkan Akun</span>
+          <i class="fa-solid fa-arrow-right text-[11px]"></i>
+        </button>
+
+        <div class="text-center pt-1">
+          <button 
+            type="button" 
+            onclick="skipLoginDemo()" 
+            class="text-[11px] text-slate-500 hover:text-slate-800 underline transition"
+          >
+            Lewati & gunakan akun demo terlebih dahulu
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PENGATURAN KONEKSI EMAIL (SMTP) ================= -->
+  <div id="emailConfigModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden text-xs">
+      
+      <div class="px-5 py-3.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-envelope text-indigo-600"></i> Koneksi Email (SMTP)
+        </h3>
+        <button type="button" onclick="closeEmailConfigModal()" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="formEmailConfig" onsubmit="handleSaveEmailConfig(event)" class="p-5 space-y-4">
+        
+        <!-- Status Koneksi Banner -->
+        <div id="emailStatusBanner" class="p-3 rounded-lg border text-xs flex items-center justify-between bg-slate-50 border-slate-200">
+          <div class="flex items-center gap-2">
+            <span id="emailStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="emailStatusText" class="font-semibold text-slate-700">Memeriksa status koneksi...</span>
+          </div>
+        </div>
+
+        <!-- Pilihan Provider Cepat -->
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Penyedia Email</label>
+          <select id="emailProviderSelect" onchange="applyEmailPreset(this.value)" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+            <option value="gmail" selected>Gmail (@gmail.com / Google Workspace)</option>
+            <option value="outlook">Outlook / Microsoft 365</option>
+            <option value="yahoo">Yahoo Mail</option>
+            <option value="custom">Kustom (Server Kantor)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Email Pengirim *</label>
+            <input type="email" id="smtpUser" required placeholder="contoh: kantor@gmail.com" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Pengirim</label>
+            <input type="text" id="smtpFromName" placeholder="Notulensi Rapat MOM" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Password Aplikasi (App Password) *</label>
+          <div class="relative flex items-center">
+            <input 
+              type="password" 
+              id="smtpPass" 
+              placeholder="16 digit password aplikasi" 
+              class="w-full pl-3 pr-10 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none font-mono text-xs"
+            >
+            <button 
+              type="button" 
+              onclick="togglePasswordVisibility('smtpPass', 'toggleEyeSmtp')" 
+              class="absolute right-2.5 p-1 text-slate-400 hover:text-indigo-600 transition" 
+              title="Lihat / Sembunyikan Password"
+            >
+              <i id="toggleEyeSmtp" class="fa-solid fa-eye text-xs"></i>
+            </button>
+          </div>
+          <p id="appPassHelper" class="text-[11px] text-slate-500 mt-1">
+            Untuk Gmail: Gunakan 16 digit Sandi Aplikasi (Google Account &gt; Keamanan &gt; Sandi Aplikasi).
+          </p>
+
+          <div class="mt-2 p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-lg flex items-center justify-between">
+            <span class="text-[11px] text-indigo-950 font-medium">
+              <i class="fa-brands fa-google text-indigo-700 mr-1"></i> Buat 16 digit Sandi Aplikasi di Google:
+            </span>
+            <a href="https://myaccount.google.com/apppasswords" target="_blank" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-indigo-800 border border-indigo-200 rounded font-bold text-[10px] inline-flex items-center gap-1 shadow-2xs">
+              Buka Google <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Detail Host & Port (Hanya tampil jika Kustom) -->
+        <div id="smtpCustomFields" class="hidden grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">SMTP Host</label>
+            <input type="text" id="smtpHost" value="smtp.gmail.com" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none font-mono text-[11px]">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">SMTP Port</label>
+            <input type="number" id="smtpPort" value="465" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none font-mono text-[11px]">
+          </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+          <button type="button" id="btnTestEmail" onclick="handleTestEmailConnection()" class="px-3.5 py-1.5 rounded border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-paper-plane text-xs"></i> Uji Coba Kirim
+          </button>
+          
+          <div class="flex gap-2">
+            <button type="button" onclick="closeEmailConfigModal()" class="px-3.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Batal</button>
+            <button type="submit" id="btnSaveEmail" class="px-4 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-2xs">Simpan</button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <div id="meetingEditModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-calendar-pen text-slate-700"></i> Edit Informasi Rapat
+        </h3>
+        <button onclick="closeMeetingEditModal()" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="formEditMeeting" onsubmit="handleSaveMeeting(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="editMeetingId">
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Judul / Topik Rapat *</label>
+          <input type="text" id="editMeetTitle" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+            <select id="editMeetCategory" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+              <option value="Koordinasi">Koordinasi</option>
+              <option value="Evaluasi">Evaluasi</option>
+              <option value="Teknis">Teknis</option>
+              <option value="Pleno">Pleno</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Tanggal *</label>
+            <input type="date" id="editMeetDate" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jam Mulai *</label>
+            <input type="time" id="editMeetStartTime" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jam Selesai *</label>
+            <input type="time" id="editMeetEndTime" required class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Pemilih Platform Edit Rapat -->
+        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2.5">
+          <label class="block text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-video text-indigo-600"></i> Media & Platform Pertemuan *
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- Google Meet -->
+            <button type="button" onclick="selectMeetingPlatform('google_meet', true)" id="btnEditPlatformMeet" class="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded border border-slate-300 bg-white hover:bg-emerald-50 text-slate-700 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+                <path fill="#EA4335" d="M12.5 5H3.5A1.5 1.5 0 0 0 2 6.5V10h12V6.5A1.5 1.5 0 0 0 12.5 5z"/>
+                <path fill="#0066DA" d="M20 5l-6 4.5v5l6 4.5V5z"/>
+                <path fill="#00AC47" d="M2 10h12v4H2z"/>
+                <path fill="#00832D" d="M14 6.5v11a1.5 1.5 0 0 1-1.5 1.5H3.5A1.5 1.5 0 0 1 2 17.5V14h12V6.5z"/>
+                <path fill="#FFBA00" d="M14 14H2v3.5A1.5 1.5 0 0 0 3.5 19h9a1.5 1.5 0 0 0 1.5-1.5V14z"/>
+              </svg>
+              <span>Meet</span>
+            </button>
+
+            <!-- Zoom -->
+            <button type="button" onclick="selectMeetingPlatform('zoom', true)" id="btnEditPlatformZoom" class="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded border border-slate-300 bg-white hover:bg-sky-50 text-slate-700 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10.5" fill="#2D8CFF"/>
+                <path fill="#ffffff" d="M6.5 9.2A1.2 1.2 0 0 1 7.7 8h5.6a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H7.7a1.2 1.2 0 0 1-1.2-1.2V9.2z"/>
+                <path fill="#ffffff" d="M15 10.5l2.5-1.8c.4-.3.9 0 .9.5v5.6c0 .5-.5.8-.9.5L15 13.5v-3z"/>
+              </svg>
+              <span>Zoom</span>
+            </button>
+
+            <!-- MS Teams -->
+            <button type="button" onclick="selectMeetingPlatform('teams', true)" id="btnEditPlatformTeams" class="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded border border-slate-300 bg-white hover:bg-indigo-50 text-slate-700 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+                <rect width="21" height="21" x="1.5" y="1.5" rx="4.5" fill="#505AC9"/>
+                <path fill="#ffffff" d="M14 8h3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-3V8zm-2-2H7a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1z"/>
+                <circle cx="9.5" cy="9.5" r="1.3" fill="#505AC9"/>
+                <path fill="#505AC9" d="M7.5 12.5a2 2 0 0 1 4 0V14h-4v-1.5z"/>
+                <circle cx="15.5" cy="10.5" r="1" fill="#ffffff"/>
+                <path fill="#ffffff" d="M14 13a1.5 1.5 0 0 1 3 0V14h-3v-1z"/>
+              </svg>
+              <span>Teams</span>
+            </button>
+
+            <!-- Tatap Muka di Kantor -->
+            <button type="button" onclick="selectMeetingPlatform('offline', true)" id="btnEditPlatformOffline" class="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+              <i class="fa-solid fa-building text-slate-600 text-xs"></i> Kantor
+            </button>
+          </div>
+          <input type="hidden" id="editMeetLocationType" value="google_meet">
+
+          <!-- Edit Launcher Banner -->
+          <div id="editPlatformLauncherBanner" class="p-2 rounded border text-[11px] transition"></div>
+
+          <div class="space-y-1.5 pt-0.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="editLocationDetailLabel" class="font-semibold text-slate-700">Link atau Ruangan Rapat *</span>
+            </div>
+            <div class="relative">
+              <input type="text" id="editMeetLocationDetail" required class="w-full pl-8 pr-28 py-1.5 rounded border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-slate-800 focus:outline-none bg-white">
+              <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                <i class="fa-solid fa-link text-xs"></i>
+              </div>
+              <div class="absolute inset-y-0 right-1 flex items-center pr-1 gap-1">
+                <button type="button" onclick="pasteLocationLink(true)" class="px-2 py-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded transition flex items-center gap-0.5">
+                  <i class="fa-solid fa-paste"></i> Tempel
+                </button>
+                <button type="button" onclick="testLocationLink(true)" class="px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 rounded transition" title="Buka Link">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Tes
+                </button>
+              </div>
+            </div>
+            <!-- Quick room chips for edit -->
+            <div id="editQuickRoomsContainer" class="hidden flex flex-wrap items-center gap-1 pt-1">
+              <span class="text-[11px] text-slate-500 font-medium">Pilihan Ruangan:</span>
+              <button type="button" onclick="fillRoomQuick('Ruang Rapat Utama (Lt. 2)', true)" class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[10px] text-slate-700 transition">Utama Lt. 2</button>
+              <button type="button" onclick="fillRoomQuick('Ruang Rapat Eksekutif (Lt. 3)', true)" class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[10px] text-slate-700 transition">Eksekutif Lt. 3</button>
+              <button type="button" onclick="fillRoomQuick('Ruang Diskusi & Project (Lt. 1)', true)" class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 border border-slate-200 text-[10px] text-slate-700 transition">Diskusi Lt. 1</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Agenda Pembahasan</label>
+          <textarea id="editMeetAgenda" rows="3" class="w-full px-3 py-2 rounded border border-slate-300 focus:ring-1 focus:ring-slate-800 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+          <button type="button" onclick="handleDeleteMeeting(document.getElementById('editMeetingId').value)" class="px-3 py-1.5 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-trash-can text-xs"></i> Hapus / Batalkan Rapat
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeMeetingEditModal()" class="px-3.5 py-1.5 rounded border border-slate-300 text-slate-600 hover:bg-slate-50 font-medium">Batal</button>
+            <button type="submit" class="px-4 py-1.5 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-2xs">Simpan Perubahan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dynamic Print Orientation Style -->
+  <style id="printPageOrientationStyle">
+    @media print { @page { size: portrait !important; margin: 12mm; } }
+  </style>
+
+  <!-- ================= PRINT MODAL: FORMAT DOKUMEN NOTULENSI STANDAR KANTOR ================= -->
+  <div id="printModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div id="printModalBox" class="bg-white rounded-lg max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-xl flex flex-col border border-slate-200 transition-all duration-300">
+      
+      <!-- Modal Header -->
+      <div class="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 no-print sticky top-0 z-10 w-full">
+        <!-- Pilihan Orientasi Cetak PDF: Portrait vs Landscape -->
+        <div class="inline-flex rounded border border-slate-300 p-0.5 bg-white text-xs">
+          <button type="button" id="btnPrintOrientPortrait" onclick="setPrintOrientation('portrait')" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-slate-900 text-white flex items-center gap-1 transition shadow-2xs">
+            <i class="fa-solid fa-file text-[10px]"></i> Portrait (A4)
+          </button>
+          <button type="button" id="btnPrintOrientLandscape" onclick="setPrintOrientation('landscape')" class="px-2.5 py-1 rounded text-[11px] font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1 transition">
+            <i class="fa-solid fa-file-lines text-[10px]"></i> Landscape (A4)
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5 shadow-2xs">
+            <i class="fa-solid fa-print"></i> <span>Cetak / PDF</span>
+          </button>
+          <button type="button" onclick="closePrintModal()" class="w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs transition" title="Tutup">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- PRINTABLE DOCUMENT (FORMAT DOKUMEN RESMI KANTOR UMUM) -->
+      <div id="printArea" class="p-10 text-slate-800 font-sans leading-relaxed text-xs bg-white">
+        <!-- Rendered by JS -->
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal Tambah Tindak Lanjut Baru -->
+  <div id="createActionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl border border-slate-200 text-xs">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-plus-circle text-slate-800"></i> Tambah Tugas Tindak Lanjut Baru
+        </h3>
+        <button type="button" onclick="closeCreateActionModal()" class="text-slate-400 hover:text-slate-600 transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <form id="formCreateAction" onsubmit="handleCreateActionItem(event)" class="space-y-3">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Rapat Terkait *</label>
+          <select id="createActionMeetingId" required class="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-800">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Judul Tugas / Tindak Lanjut *</label>
+          <input type="text" id="createActionTitle" required placeholder="Contoh: Mengirimkan data penawaran harga vendor..." class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800 bg-white">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">PIC Penanggung Jawab *</label>
+            <select id="createActionPicId" required class="w-full text-xs bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-1 focus:ring-slate-800">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Tenggat Waktu (Due Date) *</label>
+            <input type="date" id="createActionDueDate" required class="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800 bg-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Keterangan / Rincian Instruksi</label>
+          <textarea id="createActionDesc" rows="2" placeholder="Tuliskan catatan atau instruksi pengerjaan tugas bila ada..." class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeCreateActionModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold transition flex items-center gap-1.5 shadow-2xs">
+            <i class="fa-solid fa-check text-xs"></i>
+            <span>Simpan Tugas</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi Selesai & Catatan Bukti Hasil Kerja -->
+  <div id="completeActionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-4 shadow-xl border border-slate-200 text-xs">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-circle-check text-emerald-600"></i> Konfirmasi Penyelesaian Tugas
+        </h3>
+        <button type="button" onclick="closeCompleteActionModal()" class="text-slate-400 hover:text-slate-600 transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="completeActionId">
+
+      <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
+        <span class="text-[10px] uppercase font-bold text-slate-500">Tugas:</span>
+        <h5 id="completeActionTitleText" class="font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">...</h5>
+        <p id="completeActionMeetingText" class="text-[11px] text-slate-500">Rapat: ...</p>
+      </div>
+
+      <div>
+        <label class="block font-semibold text-slate-700 mb-1">
+          Catatan / Bukti Hasil Kerja <span class="text-slate-400 font-normal">(Opsional)</span>
+        </label>
+        <textarea id="completeActionNotes" rows="3" placeholder="Contoh: Dokumen penawaran harga sudah dikirim ke vendor via email dan dikonfirmasi tim PA." class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-800 leading-relaxed"></textarea>
+        <span class="text-[10px] text-slate-400 mt-1 block">Catatan ini akan tercatat permanen di kartu tugas sebagai bukti hasil tindak lanjut.</span>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="closeCompleteActionModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition">
+          Batal
+        </button>
+        <button type="button" onclick="submitCompleteAction()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1.5 shadow-2xs">
+          <i class="fa-solid fa-check text-xs"></i>
+          <span>Nyatakan Selesai</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs flex items-center gap-2 transition transform translate-y-20 opacity-0 z-50">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+    <span id="toastMsg">Pesan sistem</span>
+  </div>
+
+  <!-- Application Logic -->
+  <script src="/app.js?v=2026.11.25.2"></script>
+
+  <!-- ================= DEDICATED AI COPILOT SIDE-PANEL (LAYAR SEBELAH KANAN) ================= -->
+  <div id="aiSidepanelOverlay" onclick="toggleAiSidepanel(false)" class="lg:hidden fixed inset-0 bg-slate-900/30 backdrop-blur-2xs z-40 hidden transition-opacity"></div>
+  
+  <aside id="aiSidepanel" class="fixed top-0 right-0 bottom-0 w-full lg:w-[400px] bg-white border-l border-slate-200 shadow-xl z-40 flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out text-xs no-print">
+    
+    <!-- Header Asisten AI (Sejajar & Selaras Navbar h-16) -->
+    <div class="h-16 px-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-amber-300 text-sm">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <span class="font-bold text-sm text-white tracking-tight">MOM AI Copilot</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="clearAiChat()" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition" title="Bersihkan Percakapan">
+          <i class="fa-solid fa-rotate-left text-xs"></i>
+        </button>
+        <button onclick="toggleAiSidepanel(false)" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition" title="Tutup Asisten AI">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Meeting Context Badge -->
+    <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2 text-xs shrink-0">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+      <span class="text-slate-500 text-[11px] shrink-0">Rapat:</span>
+      <span id="aiActiveMeetingLabel" class="font-semibold text-slate-800 truncate text-[11px]">[Pilih Rapat Terlebih Dahulu]</span>
+    </div>
+
+    <!-- Quick Prompt Chips (Ringkas & Tepat) -->
+    <div class="px-3.5 py-2 bg-white border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto shrink-0 text-xs no-scrollbar">
+      <button type="button" onclick="useAiQuickPrompt('tanya_umum')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition whitespace-nowrap">
+        Tanya Bebas
+      </button>
+      <button type="button" onclick="useAiQuickPrompt('draf_email')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition whitespace-nowrap">
+        Draf Email
+      </button>
+      <button type="button" onclick="useAiQuickPrompt('ide_agenda')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition whitespace-nowrap">
+        Ide Agenda
+      </button>
+      <button type="button" onclick="useAiQuickPrompt('buat_draf')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition whitespace-nowrap">
+        Notulensi
+      </button>
+      <button type="button" onclick="useAiQuickPrompt('rangkum')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition whitespace-nowrap">
+        Ringkasan
+      </button>
+      <button type="button" onclick="useAiQuickPrompt('deteksi_tugas')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition whitespace-nowrap">
+        Tugas PIC
+      </button>
+    </div>
+
+    <!-- AI Messages / Conversation Feed -->
+    <div id="aiMessageFeed" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8fafc]">
+      <!-- Default Greeting Minimalist -->
+      <div id="aiDefaultGreeting" class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2 select-none my-auto">
+        <div class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-base shadow-2xs">
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+        </div>
+        <p class="text-xs font-semibold text-slate-700">MOM AI</p>
+        <p class="text-[11px] text-slate-400 max-w-[200px] leading-relaxed">Tanya hal umum, draf pesan, atau susun notulensi rapat.</p>
+      </div>
+    </div>
+
+    <!-- Input Box Minimalist -->
+    <div class="p-3 bg-white border-t border-slate-200 shrink-0">
+      <div class="relative flex items-center">
+        <textarea id="aiPromptInput" rows="2" placeholder="Tulis pesan atau instruksi..." class="w-full pl-3 pr-10 py-2.5 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-slate-800 focus:outline-none resize-none leading-relaxed shadow-2xs"></textarea>
+        <button id="btnSendAiPrompt" onclick="handleSendAiPrompt()" class="absolute right-2.5 bottom-2.5 w-7 h-7 rounded-md bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center text-xs transition shadow-2xs" title="Kirim">
+          <i class="fa-solid fa-arrow-up text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Floating AI Quick Toggle Button (Bottom-Right) -->
+  <button id="floatingAiBtn" onclick="toggleAiSidepanel()" class="fixed bottom-6 right-6 z-30 px-3.5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-lg flex items-center gap-2 transition hover:scale-105 group no-print">
+    <i class="fa-solid fa-wand-magic-sparkles text-amber-300 group-hover:rotate-12 transition transform"></i>
+    <span>AI Copilot</span>
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+  </button>
+
+  <!-- ================= FLOATING PWA INSTALL BANNER (MOBILE ONLY) ================= -->
+  <div id="pwaInstallBanner" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-sm z-50 bg-[#0b192c] border border-sky-400/50 rounded-2xl p-4 shadow-2xl flex items-center justify-between text-white backdrop-blur-md animate-fade-in no-print">
+    <div class="flex items-center space-x-3.5 flex-1 mr-3">
+      <div class="w-10 h-10 rounded-xl bg-slate-900/90 border border-sky-400/40 flex items-center justify-center shrink-0 p-1">
+        <img src="/mom_logo.svg" alt="MOM" class="w-full h-full object-contain">
+      </div>
+      <div class="leading-tight">
+        <p class="text-xs font-bold text-white">Pasang Aplikasi MOM</p>
+        <p class="text-[10px] text-sky-200 mt-0.5">Akses cepat layar penuh di layar utama HP</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-2 shrink-0">
+      <button onclick="dismissPwaBanner()" class="px-2.5 py-1.5 text-xs text-slate-400 hover:text-white rounded-lg">Nanti</button>
+      <button onclick="installPwaApp()" class="px-3.5 py-1.5 bg-sky-500 hover:bg-sky-400 text-slate-950 rounded-lg text-xs font-black shadow-md transition transform active:scale-95 flex items-center gap-1.5">
+        <i class="fa-solid fa-download text-[11px]"></i>
+        <span>Pasang</span>
+      </button>
+    </div>
+  </div>
+
+</body>
+</html>

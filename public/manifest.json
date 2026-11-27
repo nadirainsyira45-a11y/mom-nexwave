@@ -1,0 +1,25 @@
+{
+  "name": "MOM - Minutes of Meeting PT Nexwave",
+  "short_name": "MOM Nexwave",
+  "description": "Sistem Pengelolaan Notulensi Rapat dan Pelacakan Tindak Lanjut Berbasis Web & Mobile pada PT Nexwave",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b192c",
+  "theme_color": "#0b192c",
+  "icons": [
+    {
+      "src": "/mom_logo.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/mom_logo.png",
+      "sizes": "483x270",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+
