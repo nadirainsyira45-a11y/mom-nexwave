@@ -666,15 +666,23 @@ app.post('/api/meetings/:id/upload', upload.single('material'), (req, res) => {
   }
 });
 
-// Helper: Panggil Google Gemini API dengan fallback model otomatis
+// Helper: Bersihkan markdown code fence jika AI membungkus JSON
+function cleanJsonText(text) {
+  return (text || '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+}
+
+// Helper: Panggil Google Gemini API dengan daftar model aktif terbaru
 async function callGeminiWithFallback(apiKey, contents, generationConfig = { responseMimeType: 'application/json' }) {
   const cleanKey = (apiKey || '').trim();
   if (!cleanKey || cleanKey === '-' || cleanKey.toLowerCase() === 'none') {
     throw new Error('GEMINI_API_KEY belum diisi atau tidak valid.');
   }
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
-  let lastError = null;
+  const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+  const errors = [];
 
   for (const model of models) {
     try {
@@ -688,19 +696,19 @@ async function callGeminiWithFallback(apiKey, contents, generationConfig = { res
         const data = await res.json();
         const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (rawText) {
-          return { rawText, model };
+          return { rawText: cleanJsonText(rawText), model };
         }
+        errors.push(`${model}: respons kosong`);
       } else {
         const errBody = await res.text();
-        lastError = `Gemini (${model}) HTTP ${res.status}: ${errBody.slice(0, 200)}`;
-        // Jika 401/403 (API key ditolak), tidak perlu coba model lain
+        errors.push(`${model} HTTP ${res.status}: ${errBody.slice(0, 180)}`);
         if (res.status === 401 || res.status === 403) break;
       }
     } catch (e) {
-      lastError = e.message;
+      errors.push(`${model}: ${e.message}`);
     }
   }
-  throw new Error(lastError || 'Gagal menghubungi Google Gemini API');
+  throw new Error(errors.join(' | ') || 'Gagal menghubungi Google Gemini API');
 }
 
 function getAudioMimeType(file) {
@@ -723,7 +731,7 @@ function getAudioMimeType(file) {
   return 'audio/mp3';
 }
 
-// 18. Auto-Transcribe & Summarize Audio Recording (Transkripsi Audio Nyata via Google Gemini AI)
+// 18. Auto-Transcribe & Summarize Audio Recording (Transkripsi Audio Nyata per Berkas via Google Gemini AI)
 app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) => {
   try {
     const files = req.files || [];
@@ -781,11 +789,12 @@ app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) =>
       });
     }
 
-    // Siapkan bagian audio asli + label pembicara untuk dikirim ke Google Gemini
-    const parts = [];
-    const fileDescriptions = [];
+    // Langkah 1: Transkripsikan setiap berkas audio satu per satu agar 100% akurat & tidak tertukar
+    const transcriptSegments = [];
+    let usedModel = '';
 
-    sortedFiles.forEach((file, idx) => {
+    for (let idx = 0; idx < sortedFiles.length; idx++) {
+      const file = sortedFiles[idx];
       const meta = metadataList.find(m => m.original_name === file.originalname || m.index === idx);
       let speakerName = meta && meta.speaker ? meta.speaker : null;
 
@@ -806,40 +815,50 @@ app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) =>
       const mimeType = getAudioMimeType(file);
       const audioBase64 = fs.readFileSync(file.path).toString('base64');
 
-      parts.push({
-        text: `=== REKAMAN AUDIO ${idx + 1} ===\nNama Berkas: ${file.originalname}\nPembicara: ${speakerName}`
-      });
-      parts.push({
-        inlineData: {
-          mimeType,
-          data: audioBase64
-        }
-      });
+      const singlePrompt = `Dengarkan rekaman audio ini dengan sangat teliti dan transkripsikan KATA DEMI KATA (verbatim) sesuai apa yang BENAR-BENAR DIUCAPKAN di dalam audio!
+Aturan ketat:
+- Gunakan bahasa sesuai yang diucapkan di audio (umumnya Bahasa Indonesia).
+- DILARANG KERAS mengarang, menambah, atau mengubah kalimat yang tidak ada di dalam audio.
+- Jika audio hening, tidak ada suara bicara, atau tidak terdengar jelas, tulis: "[Tidak ada suara bicara / audio hening]".
+- Kembalikan HANYA teks transkrip bersihnya saja (tanpa markdown, tanpa pembuka/penutup).`;
 
-      fileDescriptions.push(`Audio ${idx + 1}: ${file.originalname} (Pembicara: ${speakerName})`);
-    });
+      const { rawText: transcriptText, model } = await callGeminiWithFallback(
+        apiKey,
+        [{
+          parts: [
+            { inlineData: { mimeType, data: audioBase64 } },
+            { text: singlePrompt }
+          ]
+        }],
+        { temperature: 0.1 }
+      );
 
+      usedModel = model;
+      transcriptSegments.push(`[Audio ${idx + 1} - ${speakerName} (${file.originalname})]:\n${transcriptText.trim()}`);
+    }
+
+    const rawTranscript = transcriptSegments.join('\n\n');
+
+    // Langkah 2: Rangkum pembahasan, keputusan, & tugas PIC HANYA berdasarkan transkrip asli di atas
     const todayStr = new Date().toISOString().split('T')[0];
-    const instruction = `Anda adalah sistem transkripsi audio dan notulensi rapat profesional berbahasa Indonesia.
+    const summaryPrompt = `Berikut adalah TRANSKRIP ASLI dari rekaman suara rapat:
 Konteks Rapat:
 - Judul Rapat: ${meeting.title}
 - Kategori: ${meeting.category || 'Umum'}
 - Agenda: ${meeting.agenda || '-'}
-- Daftar Pengguna/Peserta Sistem: ${allUsers.map(u => u.name).join(', ')}
-- Daftar Audio yang Diunggah:
-${fileDescriptions.join('\n')}
+- Daftar Pengguna/Peserta: ${allUsers.map(u => u.name).join(', ')}
 
-TUGAS WAJIB ANDA:
-1. Dengarkan seluruh rekaman audio di atas dengan teliti dan transkripsikan kata demi kata (verbatim) sesuai apa yang BENAR-BENAR DIUCAPKAN di dalam audio!
-2. DILARANG KERAS mengarang, menambah, atau membuat percakapan fiktif yang tidak ada di dalam audio. Jika ada bagian yang kurang jelas atau hening, tulis apa adanya atau beri tanda [tidak terdengar jelas].
-3. Susun "rawTranscript" secara berurutan per audio/pembicara (gunakan format rapi, contoh: "[Audio 1 - Nama Pembicara (nama_file)]:\n\"...isi ucapan persis dari audio...\"").
-4. Susun "summaryNotes" (Catatan Pembahasan Rapat) yang HANYA merangkum isi pembicaraan asli dari audio tersebut secara terstruktur dan jelas.
-5. Susun "summaryDecisions" (Kesepakatan / Keputusan Rapat) berdasarkan keputusan yang benar-benar dibahas/disepakati di dalam audio (jika tidak ada keputusan eksplisit di audio, tulis ringkasan tindak lanjut/poin penting dari audio).
-6. Isi "suggestedActions" berupa array daftar tugas/tindak lanjut yang benar-benar muncul dalam pembicaraan audio (format tanggal YYYY-MM-DD, hari ini ${todayStr}). Jika tidak ada tugas yang disebutkan, boleh array kosong [].
+=== TRANSKRIP ASLI ===
+${rawTranscript}
+======================
 
-Balas HANYA dalam format JSON valid dengan struktur persis berikut:
+Berdasarkan HANYA isi transkrip asli di atas (DILARANG mengarang hal yang tidak dibahas di transkrip):
+1. Susun "summaryNotes": rangkuman poin-poin pembahasan yang benar-benar dibicarakan dalam transkrip di atas.
+2. Susun "summaryDecisions": kesepakatan atau keputusan yang benar-benar muncul di transkrip (jika tidak ada keputusan eksplisit, tulis poin kesimpulan utama dari pembicaraan).
+3. Susun "suggestedActions": daftar tugas/tindak lanjut yang disebutkan dalam transkrip (format tanggal YYYY-MM-DD, hari ini ${todayStr}). Jika tidak ada tugas, isi array kosong [].
+
+Balas HANYA dalam format JSON valid:
 {
-  "rawTranscript": "string",
   "summaryNotes": "string",
   "summaryDecisions": "string",
   "suggestedActions": [
@@ -847,26 +866,24 @@ Balas HANYA dalam format JSON valid dengan struktur persis berikut:
   ]
 }`;
 
-    parts.push({ text: instruction });
-
-    const { rawText, model } = await callGeminiWithFallback(
+    const { rawText: summaryJsonText } = await callGeminiWithFallback(
       apiKey,
-      [{ parts }],
+      [{ parts: [{ text: summaryPrompt }] }],
       { responseMimeType: 'application/json', temperature: 0.1 }
     );
 
-    const parsed = JSON.parse(rawText);
+    const parsedSummary = JSON.parse(summaryJsonText);
 
     res.json({
       success: true,
-      modelUsed: model,
+      modelUsed: usedModel,
       filesCount: sortedFiles.length,
       files: savedFiles,
-      rawTranscript: parsed.rawTranscript || '',
-      summaryNotes: parsed.summaryNotes || '',
-      summaryDecisions: parsed.summaryDecisions || '',
-      suggestedActions: Array.isArray(parsed.suggestedActions) ? parsed.suggestedActions : [],
-      message: `Berhasil mentranskripsi ${sortedFiles.length} rekaman audio secara akurat menggunakan ${model}!`
+      rawTranscript,
+      summaryNotes: parsedSummary.summaryNotes || '',
+      summaryDecisions: parsedSummary.summaryDecisions || '',
+      suggestedActions: Array.isArray(parsedSummary.suggestedActions) ? parsedSummary.suggestedActions : [],
+      message: `Berhasil mentranskripsi ${sortedFiles.length} rekaman audio secara akurat menggunakan ${usedModel}!`
     });
 
   } catch (err) {
