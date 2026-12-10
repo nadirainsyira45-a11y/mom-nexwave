@@ -1,0 +1,4 @@
+node_modules/
+mom_database.db*
+uploads/
+.env
