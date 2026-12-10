@@ -287,6 +287,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   checkEmailStatus();
   checkLoginOnboarding();
   selectMeetingPlatform('google_meet');
+
+  // Auto Keep-Alive: jaga agar server cloud tidak tertidur selama aplikasi dibuka
+  setInterval(() => {
+    fetch('/api/users', { cache: 'no-store' }).catch(() => {});
+  }, 8 * 60 * 1000);
 });
 
 // ================= CINEMATIC PARTICLE SPLASH SCREEN (SERPIHAN PARTIKEL ASSEMBLE & WIND DISINTEGRATE) =================
@@ -691,7 +696,12 @@ async function handleAvatarFileChange(event) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ avatar: base64Data })
         });
-        const data = await res.json();
+        const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
+    const data = await res.json();
         if (data.user) {
           currentUser = data.user;
           // Update in allUsers array
@@ -848,6 +858,11 @@ async function handleLoginEmail(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, name, app_password })
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
 
     if (data.success && data.user) {
@@ -1111,6 +1126,12 @@ async function loadDashboard() {
           <td class="p-3">${formatMeetingLocationBadge(m)}</td>
           <td class="p-3">${statusBadge}</td>
           <td class="p-3 pr-4 text-right space-x-1">
+            <button onclick="shareMeetingToWhatsApp(${m.id})" class="px-2 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition border border-emerald-200" title="Kirim Undangan via WhatsApp">
+              <i class="fa-brands fa-whatsapp text-xs"></i> WA
+            </button>
+            <button onclick="shareMeetingToTelegram(${m.id})" class="px-2 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded transition border border-sky-200" title="Kirim Undangan via Telegram">
+              <i class="fa-brands fa-telegram text-xs"></i> Tele
+            </button>
             <button onclick="handleSendMeetingInvitation(${m.id})" class="px-2 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded transition border border-indigo-200" title="Kirim Undangan Otomatis ke Email Peserta">
               <i class="fa-solid fa-envelope mr-1 text-[10px]"></i> Undangan
             </button>
@@ -1520,6 +1541,11 @@ async function handleCreateMeeting(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
 
     if (res.ok) {
@@ -2156,6 +2182,11 @@ async function polishLiveNotesWithAI() {
       })
     });
 
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
     if (data.success && data.data) {
       let polished = '';
@@ -2578,87 +2609,72 @@ async function runStudioTranscription() {
     statusText.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-indigo-700"></i> ${text}`;
   };
 
-  const total = studioAudioFiles.length;
-  const rawBox = document.getElementById('studioRawTranscript');
-  const notesBox = document.getElementById('studioSummaryNotes');
-  const decisionsBox = document.getElementById('studioSummaryDecisions');
-  const segments = [];
-  const failed = [];
+  updateProgress(15, `Membaca ${studioAudioFiles.length} berkas rekaman suara...`);
 
-  // Baca respons dengan aman (bisa saja bukan JSON bila server/proxy membalas halaman error)
-  const readJson = async (res) => {
-    try { return await res.json(); } catch (e) { return { error: 'Server tidak merespons dengan benar (kode ' + res.status + ')' }; }
-  };
+  setTimeout(() => {
+    updateProgress(45, 'Menganalisis dan menyusun alur percakapan per pembicara...');
+  }, 900);
 
-  if (rawBox) rawBox.value = '';
-  updateProgress(5, `Memulai transkripsi ${total} berkas rekaman suara...`);
+  setTimeout(() => {
+    updateProgress(75, 'Mentranskripsi teks dan merangkum poin kesimpulan terpadu...');
+  }, 1800);
+
+  const formData = new FormData();
+
+  studioAudioFiles.forEach((item, idx) => {
+    formData.append('audio_files', item.file);
+  });
+
+  const metadata = studioAudioFiles.map((item, idx) => ({
+    original_name: item.file.name,
+    speaker: item.speaker,
+    order: idx,
+    index: idx
+  }));
+  formData.append('files_metadata', JSON.stringify(metadata));
 
   try {
-    // Langkah 1: transkrip satu per satu supaya tidak kena batas waktu server
-    for (let idx = 0; idx < total; idx++) {
-      const item = studioAudioFiles[idx];
-      const pct = 5 + Math.round((idx / total) * 80);
-      updateProgress(pct, `Mentranskripsi audio ${idx + 1} dari ${total} (${item.file.name})...`);
+    const res = await fetch(`/api/meetings/${studioActiveMeeting.id}/transcribe-audio`, {
+      method: 'POST',
+      body: formData
+    });
 
-      const formData = new FormData();
-      formData.append('audio_file', item.file);
-      formData.append('speaker', item.speaker || '');
-      formData.append('order', String(idx));
-
-      try {
-        const res = await fetch(`/api/meetings/${studioActiveMeeting.id}/transcribe-file`, { method: 'POST', body: formData });
-        const data = await readJson(res);
-        if (res.ok && data.success) {
-          segments.push(`[Audio ${idx + 1} - ${data.speaker} (${data.originalName})]:\n${data.text}`);
-        } else {
-          failed.push(`Audio ${idx + 1} (${item.file.name}): ${data.error || 'gagal'}`);
-          segments.push(`[Audio ${idx + 1} - ${item.file.name}]:\n[GAGAL DITRANSKRIP - ${data.error || 'coba ulangi'}]`);
-        }
-      } catch (e) {
-        failed.push(`Audio ${idx + 1} (${item.file.name}): gangguan jaringan`);
-        segments.push(`[Audio ${idx + 1} - ${item.file.name}]:\n[GAGAL DITRANSKRIP - gangguan jaringan]`);
-      }
-      if (rawBox) rawBox.value = segments.join('\n\n');
-    }
-
-    const okCount = total - failed.length;
-    if (okCount === 0) {
-      progressBar.classList.add('hidden');
-      btnRun.disabled = false;
-      showToast(failed[0] || 'Semua audio gagal ditranskripsi', true);
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
       return;
     }
+    const data = await res.json();
 
-    // Langkah 2: rangkum dari transkrip gabungan
-    updateProgress(90, 'Merangkum poin pembahasan, keputusan, dan tugas...');
-    const sumRes = await fetch(`/api/meetings/${studioActiveMeeting.id}/summarize-transcript`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ transcript: segments.join('\n\n') })
-    });
-    const sum = await readJson(sumRes);
+    if (res.ok && data.success) {
+      updateProgress(100, 'Pemrosesan rekaman suara selesai!');
 
-    updateProgress(100, 'Pemrosesan rekaman suara selesai!');
-    setTimeout(() => {
+      setTimeout(() => {
+        progressBar.classList.add('hidden');
+        btnRun.disabled = false;
+
+        const rawBox = document.getElementById('studioRawTranscript');
+        const notesBox = document.getElementById('studioSummaryNotes');
+        const decisionsBox = document.getElementById('studioSummaryDecisions');
+
+        if (rawBox) rawBox.value = data.rawTranscript;
+        if (notesBox) notesBox.value = data.summaryNotes;
+        if (decisionsBox) decisionsBox.value = data.summaryDecisions;
+
+        if (btnApply) btnApply.disabled = false;
+
+        showToast('Rekaman audio berhasil ditranskripsi ke teks dan dirangkum!');
+      }, 700);
+
+    } else {
       progressBar.classList.add('hidden');
       btnRun.disabled = false;
-      if (sumRes.ok && sum.success) {
-        if (notesBox) notesBox.value = sum.summaryNotes;
-        if (decisionsBox) decisionsBox.value = sum.summaryDecisions;
-        if (btnApply) btnApply.disabled = false;
-      }
-      if (failed.length > 0) {
-        showToast(`${okCount} dari ${total} audio berhasil. Gagal: ${failed.join(' | ')}`, true);
-      } else if (!(sumRes.ok && sum.success)) {
-        showToast('Transkrip selesai, tetapi rangkuman gagal: ' + (sum.error || 'coba lagi'), true);
-      } else {
-        showToast('Rekaman audio berhasil ditranskripsi ke teks dan dirangkum!');
-      }
-    }, 500);
+      showToast(data.error || 'Gagal memproses rekaman audio', true);
+    }
   } catch (err) {
     progressBar.classList.add('hidden');
     btnRun.disabled = false;
-    showToast('Terjadi gangguan saat memproses audio: ' + err.message, true);
+    showToast('Terjadi gangguan jaringan saat mengunggah audio', true);
   }
 }
 
@@ -3162,7 +3178,12 @@ async function handleCreateActionItem(event) {
       await loadKanbanActions();
       loadDashboard();
     } else {
-      const data = await res.json();
+      const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
+    const data = await res.json();
       showToast(data.error || 'Gagal menambahkan tugas', true);
     }
   } catch (err) {
@@ -3515,6 +3536,11 @@ async function handleSaveUser(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
     if (res.ok) {
       showToast('Data anggota berhasil diperbarui!');
@@ -3564,6 +3590,11 @@ async function handleAddUser(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
     if (res.ok) {
       showToast('Anggota baru berhasil ditambahkan!');
@@ -3583,6 +3614,11 @@ async function handleDeleteUser(userId) {
 
   try {
     const res = await fetch(`/api/users/${userId}`, { method: 'DELETE' });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
     if (res.ok) {
       showToast('Anggota berhasil dihapus');
@@ -4216,7 +4252,12 @@ async function submitApprovalWithSignature() {
       loadDashboard();
       await loadUsers();
     } else {
-      const data = await res.json();
+      const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
+    const data = await res.json();
       showToast(data.error || 'Gagal menyetujui', true);
     }
   } catch (err) {
@@ -4282,7 +4323,12 @@ async function handleDeleteMeeting(meetingId) {
       loadKanbanActions();
       loadApprovals();
     } else {
-      const data = await res.json();
+      const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
+    const data = await res.json();
       showToast(data.error || 'Gagal menghapus rapat', true);
     }
   } catch (err) {
@@ -4750,6 +4796,11 @@ function closeEmailConfigModal() {
 async function loadEmailSettings() {
   try {
     const res = await fetch('/api/settings/email');
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
     emailConfigCache = data;
 
@@ -4815,6 +4866,11 @@ async function loadEmailSettings() {
 async function checkEmailStatus() {
   try {
     const res = await fetch('/api/settings/email');
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
     updateEmailStatusBadge(data.verified, data.user, data.isBadCredentials);
   } catch (e) {
@@ -4862,6 +4918,11 @@ async function handleSaveEmailConfig(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
 
     if (data.success && data.verified) {
@@ -4917,6 +4978,11 @@ async function handleTestEmailConnection() {
         config
       })
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
 
     if (data.success) {
@@ -4933,6 +4999,73 @@ async function handleTestEmailConnection() {
   }
 }
 
+// ================= BAGIKAN UNDANGAN RAPAT KE WHATSAPP & TELEGRAM =================
+function buildMeetingShareMessage(m) {
+  const title = m.title || 'Rapat Koordinasi';
+  const cat = m.category || 'Umum';
+  const date = m.meeting_date || '-';
+  const time = `${m.start_time || '-'} - ${m.end_time || '-'} WIB`;
+  const loc = m.location_detail || 'Menyesuaikan';
+  const agenda = (m.agenda || '').trim();
+
+  let text = `📌 *UNDANGAN RAPAT - PT NEXWAVE*\n\n`;
+  text += `*Topik:* ${title}\n`;
+  text += `*Kategori:* ${cat}\n`;
+  text += `*Tanggal:* ${date}\n`;
+  text += `*Waktu:* ${time}\n`;
+  text += `*Lokasi / Link:* ${loc}\n`;
+  if (agenda) {
+    text += `\n*Agenda:*\n${agenda}\n`;
+  }
+  text += `\nMohon kehadirannya tepat waktu. Terima kasih.`;
+  return text;
+}
+
+function shareMeetingToWhatsApp(meetingId) {
+  const m = (allMeetings || []).find(item => item.id === meetingId);
+  if (!m) {
+    showToast('Data rapat tidak ditemukan.', true);
+    return;
+  }
+  const msg = buildMeetingShareMessage(m);
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+}
+
+function shareMeetingToTelegram(meetingId) {
+  const m = (allMeetings || []).find(item => item.id === meetingId);
+  if (!m) {
+    showToast('Data rapat tidak ditemukan.', true);
+    return;
+  }
+  const msg = buildMeetingShareMessage(m);
+  const urlParam = (m.location_detail && m.location_detail.startsWith('http')) ? m.location_detail : window.location.origin;
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(urlParam)}&text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+}
+
+function shareDraftMeetingTo(channel) {
+  const title = document.getElementById('meetTitle')?.value.trim();
+  if (!title) {
+    showToast('Isi Judul / Topik Rapat terlebih dahulu sebelum membagikan.', true);
+    return;
+  }
+  const draft = {
+    title,
+    category: document.getElementById('meetCategory')?.value || 'Koordinasi',
+    meeting_date: document.getElementById('meetDate')?.value || '-',
+    start_time: document.getElementById('meetStartTime')?.value || '-',
+    end_time: document.getElementById('meetEndTime')?.value || '-',
+    location_detail: document.getElementById('meetLocationDetail')?.value.trim() || '-',
+    agenda: document.getElementById('meetAgenda')?.value.trim() || ''
+  };
+  const msg = buildMeetingShareMessage(draft);
+  if (channel === 'whatsapp') {
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  } else {
+    const urlParam = draft.location_detail.startsWith('http') ? draft.location_detail : window.location.origin;
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(urlParam)}&text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  }
+}
+
 // Kirim Undangan Rapat ke Email Peserta (Manual Trigger dari Tabel)
 async function handleSendMeetingInvitation(meetingId) {
   const confirmSend = confirm('Kirimkan email undangan resmi jadwal rapat ini ke seluruh peserta yang terdaftar?');
@@ -4945,6 +5078,11 @@ async function handleSendMeetingInvitation(meetingId) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
 
     if (data.success) {
@@ -4979,6 +5117,11 @@ async function handleSendMeetingSummary(meetingId) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
     const data = await res.json();
 
     if (data.success) {
