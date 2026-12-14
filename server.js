@@ -61,9 +61,9 @@ app.post('/api/auth/login-email', async (req, res) => {
     if (user) {
       db.prepare(`
         UPDATE users 
-        SET name = ?, role = 'admin', department = COALESCE(?, department), position = COALESCE(?, position), avatar = ?
+        SET name = ?, department = COALESCE(?, department), position = COALESCE(?, position), avatar = ?
         WHERE id = ?
-      `).run(cleanName, department || 'Penyelenggara Rapat', position || 'Pemilik Akun', initials, user.id);
+      `).run(cleanName, department || user.department || 'Penyelenggara Rapat', position || user.position || 'Pemilik Akun', initials, user.id);
       user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
     } else {
       const stmt = db.prepare(`
@@ -349,8 +349,8 @@ app.post('/api/meetings', async (req, res) => {
       auto_send_email
     } = req.body;
 
-    if (!title || !String(title).trim() || !meeting_date || !start_time || !end_time) {
-      return res.status(400).json({ error: 'Judul, tanggal, jam mulai, dan jam selesai rapat wajib diisi' });
+    if (!title || !String(title).trim() || !meeting_date) {
+      return res.status(400).json({ error: 'Judul rapat dan tanggal pelaksanaan wajib diisi!' });
     }
 
     const count = db.prepare('SELECT COUNT(*) as count FROM meetings').get().count + 1;
@@ -480,6 +480,10 @@ app.put('/api/meetings/:id/notes', (req, res) => {
     const { notes, decisions, attendees } = req.body;
     const meetingId = req.params.id;
 
+    if (!notes || !String(notes).trim()) {
+      return res.status(400).json({ error: 'Ringkasan / catatan pembahasan rapat tidak boleh kosong!' });
+    }
+
     db.prepare('UPDATE meetings SET notes = ?, decisions = ? WHERE id = ?')
       .run(notes || '', decisions || '', meetingId);
 
@@ -503,7 +507,7 @@ app.post('/api/meetings/:id/action-items', (req, res) => {
     const { title, description, pic_id, due_date } = req.body;
     const meetingId = req.params.id;
     if (!title || !String(title).trim() || !pic_id || !due_date) {
-      return res.status(400).json({ error: 'Judul tugas, PIC, dan tenggat waktu wajib diisi' });
+      return res.status(400).json({ error: 'Judul tugas, PIC, dan tenggat waktu wajib diisi!' });
     }
 
     const result = db.prepare(`
@@ -570,12 +574,13 @@ app.post('/api/action-items', (req, res) => {
   }
 });
 
-// 13. Update Action Item Status & Completion Notes
+// 13. Update Action Item Status & Completion Notes (+ Optional Proof File)
 app.put('/api/action-items/:id/status', (req, res) => {
   try {
     const { status, completion_notes } = req.body;
-    if (!['pending', 'in_progress', 'on_hold', 'review', 'completed'].includes(status)) {
-      return res.status(400).json({ error: 'Status tugas tidak valid' });
+    const validStatuses = ['pending', 'in_progress', 'on_hold', 'review', 'completed'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: 'Status tugas tidak valid!' });
     }
     const completedAt = status === 'completed' ? new Date().toISOString() : null;
 
@@ -588,6 +593,27 @@ app.put('/api/action-items/:id/status', (req, res) => {
     }
 
     res.json({ message: 'Status tugas berhasil diperbarui' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 13b. Complete Action Item with Optional Proof File Upload
+app.post('/api/action-items/:id/complete', upload.single('proof_file'), (req, res) => {
+  try {
+    const { completion_notes } = req.body || {};
+    const proofFile = req.file ? req.file.filename : null;
+    const completedAt = new Date().toISOString();
+
+    if (proofFile) {
+      db.prepare('UPDATE action_items SET status = ?, completed_at = ?, completion_notes = ?, proof_file = ? WHERE id = ?')
+        .run('completed', completedAt, completion_notes ? completion_notes.trim() : 'Tuntas dikerjakan.', proofFile, req.params.id);
+    } else {
+      db.prepare('UPDATE action_items SET status = ?, completed_at = ?, completion_notes = ? WHERE id = ?')
+        .run('completed', completedAt, completion_notes ? completion_notes.trim() : 'Tuntas dikerjakan.', req.params.id);
+    }
+
+    res.json({ message: 'Tugas selesai & bukti tersimpan!', proof_file: proofFile });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -613,14 +639,15 @@ app.post('/api/meetings/:id/submit-review', (req, res) => {
   }
 });
 
-// 15. Approve Meeting (Pimpinan)
+// 15. Approve Meeting (Pimpinan Only)
 app.post('/api/meetings/:id/approve', (req, res) => {
   try {
     const { approver_id, review_notes, signature, save_for_user } = req.body;
-    const approverUser = db.prepare('SELECT role FROM users WHERE id = ?').get(approver_id || 1);
-    if (!approverUser || !['pimpinan', 'admin'].includes(approverUser.role)) {
-      return res.status(403).json({ error: 'Hanya Pimpinan atau Admin yang dapat menyetujui notulensi' });
+    const approver = db.prepare('SELECT id, role, signature FROM users WHERE id = ?').get(approver_id || 0);
+    if (!approver || (approver.role !== 'pimpinan' && approver.role !== 'admin')) {
+      return res.status(403).json({ error: 'Akses ditolak: Hanya Pimpinan Rapat yang berhak menyetujui notulensi!' });
     }
+
     const now = new Date();
     const formattedDate = now.toLocaleDateString('id-ID', {
       day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
@@ -629,7 +656,6 @@ app.post('/api/meetings/:id/approve', (req, res) => {
 
     // Use passed signature or fallback to user's saved signature
     let finalSignature = signature;
-    const approver = db.prepare('SELECT signature FROM users WHERE id = ?').get(approver_id || 1);
     if (!finalSignature && approver && approver.signature) {
       finalSignature = approver.signature;
     }
@@ -689,13 +715,13 @@ function cleanJsonText(text) {
 }
 
 // Helper: Panggil Google Gemini API dengan daftar model aktif terbaru
-async function callGeminiWithFallback(apiKey, contents, generationConfig = { responseMimeType: 'application/json' }, modelList = null) {
+async function callGeminiWithFallback(apiKey, contents, generationConfig = { responseMimeType: 'application/json' }) {
   const cleanKey = (apiKey || '').trim();
   if (!cleanKey || cleanKey === '-' || cleanKey.toLowerCase() === 'none') {
     throw new Error('GEMINI_API_KEY belum diisi atau tidak valid.');
   }
 
-  const models = modelList || ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+  const models = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
   const errors = [];
 
   for (const model of models) {
@@ -753,11 +779,14 @@ app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) =>
       return res.status(400).json({ error: 'Tidak ada berkas rekaman audio yang dipilih' });
     }
 
-    const audioExt = /\.(mp3|wav|m4a|webm|ogg|aac|flac|mp4)$/i;
-    const badFiles = files.filter(f => !(f.mimetype || '').startsWith('audio/') && !audioExt.test(f.originalname));
-    if (badFiles.length > 0) {
-      files.forEach(f => { try { fs.unlinkSync(f.path); } catch (e) {} });
-      return res.status(400).json({ error: 'Format berkas tidak didukung. Gunakan rekaman audio (MP3, WAV, M4A, WEBM, atau OGG).' });
+    const allowedAudioExts = ['.mp3', '.wav', '.m4a', '.mp4', '.ogg', '.oga', '.opus', '.webm', '.aac', '.flac', '.3gp'];
+    for (const f of files) {
+      const ext = path.extname(f.originalname || '').toLowerCase();
+      if (!allowedAudioExts.includes(ext)) {
+        return res.status(400).json({
+          error: `Format berkas "${f.originalname}" tidak didukung! Hanya berkas audio (MP3, WAV, M4A, OGG, WEBM) yang diperbolehkan.`
+        });
+      }
     }
 
     const meetingId = req.params.id;
@@ -839,6 +868,7 @@ app.post('/api/meetings/:id/transcribe-audio', upload.any(), async (req, res) =>
       const singlePrompt = `Dengarkan rekaman audio ini dengan sangat teliti dan transkripsikan KATA DEMI KATA (verbatim) sesuai apa yang BENAR-BENAR DIUCAPKAN di dalam audio!
 Aturan ketat:
 - Gunakan bahasa sesuai yang diucapkan di audio (umumnya Bahasa Indonesia).
+- Jika terdapat lebih dari satu pembicara di dalam rekaman ini, pisahkan pergantian bicaranya dengan label seperti [Pembicara 1]: ... dan [Pembicara 2]: ...
 - DILARANG KERAS mengarang, menambah, atau mengubah kalimat yang tidak ada di dalam audio.
 - Jika audio hening, tidak ada suara bicara, atau tidak terdengar jelas, tulis: "[Tidak ada suara bicara / audio hening]".
 - Kembalikan HANYA teks transkrip bersihnya saja (tanpa markdown, tanpa pembuka/penutup).`;
@@ -910,129 +940,6 @@ Balas HANYA dalam format JSON valid:
   } catch (err) {
     console.error('Error in transcribe-audio:', err);
     res.status(500).json({ error: 'Gagal mentranskripsi audio: ' + err.message });
-  }
-});
-
-// 18b. Transkripsi SATU berkas audio (dipanggil berulang oleh browser, satu per satu)
-app.post('/api/meetings/:id/transcribe-file', upload.single('audio_file'), async (req, res) => {
-  const file = req.file;
-  try {
-    if (!file) return res.status(400).json({ error: 'Tidak ada berkas rekaman audio yang dipilih' });
-
-    const audioExt = /\.(mp3|wav|m4a|webm|ogg|aac|flac|mp4|opus|oga|3gp)$/i;
-    if (!(file.mimetype || '').startsWith('audio/') && !audioExt.test(file.originalname)) {
-      try { fs.unlinkSync(file.path); } catch (e) {}
-      return res.status(400).json({ error: 'Format berkas tidak didukung. Gunakan rekaman audio (MP3, WAV, M4A, WEBM, atau OGG).' });
-    }
-
-    const meeting = db.prepare('SELECT * FROM meetings WHERE id = ?').get(req.params.id);
-    if (!meeting) return res.status(404).json({ error: 'Data rapat tidak ditemukan' });
-
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    if (!apiKey || apiKey === '-' || apiKey.toLowerCase() === 'none') {
-      return res.status(400).json({ error: 'GEMINI_API_KEY belum dipasang di server, sehingga audio asli belum bisa ditranskripsi.' });
-    }
-
-    const allUsers = db.prepare('SELECT id, name, role FROM users').all();
-    const orderNo = parseInt(req.body.order, 10);
-    let speakerName = (req.body.speaker || '').trim();
-    if (!speakerName || speakerName === 'Auto-Detect') {
-      speakerName = null;
-      const lowerName = file.originalname.toLowerCase();
-      for (const u of allUsers) {
-        const firstName = u.name.toLowerCase().split(' ')[0];
-        if (firstName && lowerName.includes(firstName)) { speakerName = u.name; break; }
-      }
-      if (!speakerName) speakerName = `Pembicara ${Number.isFinite(orderNo) ? orderNo + 1 : 1}`;
-    }
-
-    db.prepare('INSERT INTO meeting_files (meeting_id, filename, original_name, file_size) VALUES (?, ?, ?, ?)')
-      .run(meeting.id, file.filename, file.originalname, file.size);
-
-    const prompt = `Dengarkan rekaman audio ini dengan sangat teliti dan transkripsikan KATA DEMI KATA (verbatim) sesuai apa yang BENAR-BENAR DIUCAPKAN!
-Konteks (hanya untuk membantu ejaan nama dan istilah, JANGAN dimasukkan ke transkrip jika tidak diucapkan):
-- Judul rapat: ${meeting.title}
-- Agenda: ${meeting.agenda || '-'}
-- Nama peserta yang mungkin disebut: ${allUsers.map(u => u.name).join(', ')}
-Aturan ketat:
-- Gunakan bahasa sesuai yang diucapkan di audio (umumnya Bahasa Indonesia).
-- DILARANG KERAS mengarang, menambah, atau mengubah kalimat yang tidak ada di audio.
-- Jika bagian tertentu tidak terdengar jelas, tulis [tidak jelas] untuk bagian itu, jangan ditebak.
-- Jika audio hening atau tanpa suara bicara, tulis: "[Tidak ada suara bicara / audio hening]".
-- Kembalikan HANYA teks transkrip bersihnya saja (tanpa markdown, tanpa pembuka/penutup).`;
-
-    const { rawText, model } = await callGeminiWithFallback(
-      apiKey,
-      [{ parts: [
-        { inlineData: { mimeType: getAudioMimeType(file), data: fs.readFileSync(file.path).toString('base64') } },
-        { text: prompt }
-      ] }],
-      { temperature: 0 },
-      ['gemini-2.5-flash']
-    );
-
-    res.json({ success: true, speaker: speakerName, originalName: file.originalname, text: rawText.trim(), model });
-  } catch (err) {
-    console.error('Error in transcribe-file:', err);
-    res.status(500).json({ error: 'Gagal mentranskripsi audio: ' + err.message });
-  }
-});
-
-// 18c. Rangkum transkrip gabungan (dipanggil setelah semua audio selesai)
-app.post('/api/meetings/:id/summarize-transcript', async (req, res) => {
-  try {
-    const meeting = db.prepare('SELECT * FROM meetings WHERE id = ?').get(req.params.id);
-    if (!meeting) return res.status(404).json({ error: 'Data rapat tidak ditemukan' });
-    const transcript = String((req.body && req.body.transcript) || '').trim();
-    if (!transcript) return res.status(400).json({ error: 'Transkrip kosong, tidak ada yang dirangkum' });
-
-    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    if (!apiKey || apiKey === '-' || apiKey.toLowerCase() === 'none') {
-      return res.status(400).json({ error: 'GEMINI_API_KEY belum dipasang di server.' });
-    }
-
-    const allUsers = db.prepare('SELECT id, name, role FROM users').all();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const summaryPrompt = `Berikut adalah TRANSKRIP ASLI dari rekaman suara rapat:
-Konteks Rapat:
-- Judul Rapat: ${meeting.title}
-- Kategori: ${meeting.category || 'Umum'}
-- Agenda: ${meeting.agenda || '-'}
-- Daftar Pengguna/Peserta: ${allUsers.map(u => u.name).join(', ')}
-
-=== TRANSKRIP ASLI ===
-${transcript}
-======================
-
-Berdasarkan HANYA isi transkrip asli di atas (DILARANG mengarang hal yang tidak dibahas di transkrip):
-1. Susun "summaryNotes": rangkuman poin-poin pembahasan yang benar-benar dibicarakan.
-2. Susun "summaryDecisions": kesepakatan atau keputusan yang benar-benar muncul (jika tidak ada keputusan eksplisit, tulis poin kesimpulan utama).
-3. Susun "suggestedActions": daftar tugas/tindak lanjut yang disebutkan (format tanggal YYYY-MM-DD, hari ini ${todayStr}). Jika tidak ada tugas, isi array kosong [].
-
-Balas HANYA dalam format JSON valid:
-{
-  "summaryNotes": "string",
-  "summaryDecisions": "string",
-  "suggestedActions": [
-    { "title": "string", "pic_name": "string", "due_date": "YYYY-MM-DD" }
-  ]
-}`;
-
-    const { rawText } = await callGeminiWithFallback(
-      apiKey,
-      [{ parts: [{ text: summaryPrompt }] }],
-      { responseMimeType: 'application/json', temperature: 0.1 }
-    );
-    const parsed = JSON.parse(rawText);
-    res.json({
-      success: true,
-      summaryNotes: parsed.summaryNotes || '',
-      summaryDecisions: parsed.summaryDecisions || '',
-      suggestedActions: Array.isArray(parsed.suggestedActions) ? parsed.suggestedActions : []
-    });
-  } catch (err) {
-    console.error('Error in summarize-transcript:', err);
-    res.status(500).json({ error: 'Gagal merangkum transkrip: ' + err.message });
   }
 });
 

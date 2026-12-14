@@ -95,12 +95,15 @@ function initDatabase() {
     );
   `);
 
-  // Ensure completion_notes column exists on action_items
+  // Ensure completion_notes & proof_file columns exist on action_items
   try {
     db.prepare('ALTER TABLE action_items ADD COLUMN completion_notes TEXT').run();
   } catch (e) {
     // Column already exists
   }
+  try {
+    db.prepare('ALTER TABLE action_items ADD COLUMN proof_file TEXT').run();
+  } catch (e) {}
 
   // Ensure signature & signed_at columns exist on attendees for mobile digital presence
   try {

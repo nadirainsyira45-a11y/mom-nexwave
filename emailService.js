@@ -1,5 +1,40 @@
 const nodemailer = require('nodemailer');
+const crypto = require('node:crypto');
 const db = require('./database');
+
+const SMTP_ENC_KEY = crypto
+  .createHash('sha256')
+  .update(process.env.SESSION_SECRET || 'mom-nexwave-smtp-secret-key-2026')
+  .digest();
+
+function encryptSecret(plainText) {
+  if (!plainText) return '';
+  const str = String(plainText);
+  if (str.startsWith('enc:')) return str;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', SMTP_ENC_KEY, iv);
+  const encrypted = Buffer.concat([cipher.update(str, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `enc:${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+function decryptSecret(storedText) {
+  if (!storedText) return '';
+  const str = String(storedText);
+  if (!str.startsWith('enc:')) return str; // Kompatibel dengan data lama
+  try {
+    const parts = str.split(':');
+    if (parts.length !== 4) return '';
+    const iv = Buffer.from(parts[1], 'hex');
+    const tag = Buffer.from(parts[2], 'hex');
+    const encrypted = Buffer.from(parts[3], 'hex');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', SMTP_ENC_KEY, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString('utf8');
+  } catch (e) {
+    return '';
+  }
+}
 
 // Ambil konfigurasi SMTP dari database
 function getEmailSettings() {
@@ -13,7 +48,7 @@ function getEmailSettings() {
     smtp_from_name: 'Notulensi Rapat (MOM)'
   };
   for (const r of rows) {
-    settings[r.key] = r.value;
+    settings[r.key] = r.key === 'smtp_pass' ? decryptSecret(r.value) : r.value;
   }
   return settings;
 }
@@ -28,7 +63,7 @@ function saveEmailSettings({ host, port, secure, user, pass, from_name }) {
   if (port !== undefined) upsert.run('smtp_port', String(port));
   if (secure !== undefined) upsert.run('smtp_secure', String(secure));
   if (user !== undefined) upsert.run('smtp_user', String(user).trim());
-  if (pass !== undefined && pass !== '***' && pass !== '') upsert.run('smtp_pass', String(pass).trim());
+  if (pass !== undefined && pass !== '***' && pass !== '') upsert.run('smtp_pass', encryptSecret(String(pass).trim()));
   if (from_name !== undefined) upsert.run('smtp_from_name', String(from_name).trim());
 }
 
