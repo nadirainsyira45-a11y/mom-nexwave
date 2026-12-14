@@ -3921,23 +3921,9 @@ function renderMoMDocument(m) {
       </div>
     </div>
 
-    <!-- PENGESAHAN DOKUMEN & QR VERIFIKASI (TETAP DISEDIAKAN UNTUK KEABSAHAN RESMI) -->
-    <div class="grid grid-cols-3 gap-4 text-xs pt-4 border-t border-slate-200 items-end">
-      <!-- Kolom Notulis -->
-      <div class="text-center flex flex-col justify-between h-36">
-        <p class="text-slate-600 font-medium">Dicatat Oleh (Notulis),</p>
-        <div class="h-16 flex items-center justify-center">
-          ${m.creator_signature ? `
-            <img src="${m.creator_signature}" alt="TTD Notulis" class="max-h-14 max-w-[120px] object-contain">
-          ` : `<div class="h-8"></div>`}
-        </div>
-        <div>
-          <p class="font-bold text-slate-900 underline">${m.creator_name || 'Notulis Rapat'}</p>
-          <p class="text-[10px] text-slate-500">${m.creator_position || 'Notulis & Pencatat'}</p>
-        </div>
-      </div>
-
-      <!-- Kolom Tengah: QR Code Validasi Resmi -->
+    <!-- PENGESAHAN DOKUMEN & QR VERIFIKASI (SATU TANDA TANGAN PIMPINAN RAPAT) -->
+    <div class="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-4 text-xs pt-4 border-t border-slate-200">
+      <!-- Kolom Kiri: QR Code Validasi Resmi -->
       <div class="text-center flex flex-col items-center justify-center space-y-1 pb-1">
         ${isApproved ? `
           <img src="${qrUrl}" alt="QR Verifikasi" class="w-16 h-16 border border-slate-300 p-1 bg-white rounded shadow-2xs">
@@ -3950,12 +3936,12 @@ function renderMoMDocument(m) {
         `}
       </div>
 
-      <!-- Kolom Pimpinan (Tanda Tangan Digital & Nama) -->
-      <div class="text-center flex flex-col justify-between h-36">
+      <!-- Kolom Kanan: Satu Tanda Tangan Pimpinan Rapat -->
+      <div class="text-center flex flex-col justify-between h-36 min-w-[200px]">
         <p class="text-slate-600 font-medium">Disetujui Oleh,</p>
         <div class="h-16 flex items-center justify-center">
           ${isApproved && (m.signature || m.approver_signature) ? `
-            <img src="${m.signature || m.approver_signature}" alt="TTD Pimpinan" class="max-h-14 max-w-[120px] object-contain">
+            <img src="${m.signature || m.approver_signature}" alt="TTD Pimpinan" class="max-h-14 max-w-[140px] object-contain">
           ` : `
             ${isApproved ? '<div class="h-8"></div>' : '<p class="text-[10px] text-slate-400 italic py-1">(Menunggu Pengesahan)</p>'}
           `}
