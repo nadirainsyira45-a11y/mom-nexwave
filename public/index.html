@@ -137,24 +137,22 @@
     </div>
   </div>
 
-  <!-- ================= TOP NAVBAR (EXECUTIVE DEEP NAVY) ================= -->
-  <header class="bg-[#0b192c] border-b border-[#1c314e] text-white sticky top-0 z-30 shadow-md w-full no-print">
+  <!-- ================= TOP NAVBAR (SOFT SKY BLUE / LIGHT EXECUTIVE) ================= -->
+  <header class="bg-gradient-to-r from-[#f0f7ff] via-[#e2f0fe] to-[#eef6ff] border-b border-sky-200 text-slate-800 sticky top-0 z-30 shadow-sm w-full no-print">
     <div id="mainHeaderContainer" class="w-full max-w-[1720px] 2xl:max-w-[96%] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between transition-all duration-300">
       
-      <!-- Logo & Judul Aplikasi (PT Nexwave + MOM) + Hamburger Menu di HP -->
+      <!-- Logo PT Nexwave + Hamburger Menu di HP -->
       <div class="flex items-center space-x-2 sm:space-x-3 select-none">
-        <button type="button" id="btnToggleMobileMenu" onclick="toggleMobileSidebar()" class="md:hidden w-8 h-8 rounded-lg bg-[#14233a] hover:bg-[#1f3659] text-blue-200 hover:text-white flex items-center justify-center border border-[#233a5d] transition shadow-2xs" title="Buka Menu Navigasi">
+        <button type="button" id="btnToggleMobileMenu" onclick="toggleMobileSidebar()" class="md:hidden w-8 h-8 rounded-lg bg-white hover:bg-sky-100 text-slate-700 hover:text-slate-900 flex items-center justify-center border border-sky-200 transition shadow-2xs" title="Buka Menu Navigasi">
           <i class="fa-solid fa-bars text-sm"></i>
         </button>
-        <img src="/nexwave-logo.png" alt="PT Nexwave" class="h-5 sm:h-7 object-contain drop-shadow-sm">
-        <div class="h-4 sm:h-5 w-[1.5px] bg-[#22395d]"></div>
-        <img src="/mom_logo.svg" alt="MOM - Minutes of Meeting" class="h-5 sm:h-7 object-contain drop-shadow-[0_0_8px_rgba(56,189,248,0.4)]">
+        <img src="/nexwave-logo.png" alt="PT Nexwave" class="h-6 sm:h-8 object-contain drop-shadow-2xs">
       </div>
 
       <!-- User Account Widget & Quick Switcher -->
       <div class="flex items-center space-x-2.5">
         
-        <div class="flex items-center space-x-1.5 sm:space-x-2.5 bg-[#14233a] border border-[#233a5d] p-1 sm:p-1.5 rounded-lg shadow-2xs">
+        <div class="flex items-center space-x-1.5 sm:space-x-2.5 bg-white/90 border border-sky-200 p-1 sm:p-1.5 rounded-lg shadow-2xs">
           <!-- Avatar Icon dengan Tombol Upload Foto -->
           <div class="relative group cursor-pointer" onclick="triggerAvatarUpload()" title="Klik untuk pasang / ganti foto profil">
             <div id="currentUserAvatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-blue-600 text-white font-bold text-[10px] sm:text-[11px] flex items-center justify-center shrink-0 shadow-2xs overflow-hidden border border-blue-400">
@@ -168,16 +166,16 @@
           <input type="file" id="userAvatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarFileChange(event)">
           <!-- Nama & Email Pengguna Login -->
           <div class="text-left hidden md:block max-w-[130px] lg:max-w-[170px] truncate pr-1">
-            <p id="userFullName" class="text-xs font-bold text-white truncate">Notulis Rapat</p>
-            <p id="userRolePosition" class="text-[10px] text-blue-200 truncate">notulis@kantor.id</p>
+            <p id="userFullName" class="text-xs font-bold text-slate-900 truncate">Notulis Rapat</p>
+            <p id="userRolePosition" class="text-[10px] text-slate-500 truncate">notulis@kantor.id</p>
           </div>
           <!-- Selector Peran & Tombol Login/Ganti Akun -->
-          <div class="flex items-center gap-1 border-l border-[#233a5d] pl-1 sm:pl-1.5">
-            <select id="roleSelector" onchange="switchUserRole(this.value)" class="text-[10px] sm:text-[11px] font-semibold bg-[#0b192c] border border-[#233a5d] rounded px-1 sm:px-1.5 py-1 text-blue-100 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer shadow-2xs max-w-[95px] sm:max-w-none truncate" title="Ganti Peran Akun">
+          <div class="flex items-center gap-1 border-l border-slate-200 pl-1 sm:pl-1.5">
+            <select id="roleSelector" onchange="switchUserRole(this.value)" class="text-[10px] sm:text-[11px] font-semibold bg-sky-50/80 border border-sky-200 rounded px-1 sm:px-1.5 py-1 text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-2xs max-w-[95px] sm:max-w-none truncate" title="Ganti Peran Akun">
               <!-- Populated by JS -->
             </select>
-            <button onclick="openLoginModal()" class="px-1.5 py-1 text-blue-200 hover:text-white hover:bg-[#1f3659] rounded text-[10px] sm:text-[11px] font-medium transition flex items-center gap-1" title="Ganti Akun / Hubungkan Email">
-              <i class="fa-solid fa-right-to-bracket text-blue-400"></i>
+            <button onclick="openLoginModal()" class="px-1.5 py-1 text-slate-600 hover:text-slate-900 hover:bg-sky-100 rounded text-[10px] sm:text-[11px] font-medium transition flex items-center gap-1" title="Ganti Akun / Hubungkan Email">
+              <i class="fa-solid fa-right-to-bracket text-blue-600"></i>
               <span class="hidden md:inline">Akun</span>
             </button>
           </div>
@@ -191,16 +189,16 @@
         </button>
 
         <!-- Quick Language Switcher Button -->
-        <button id="btnNavbarLangToggle" onclick="toggleAppLanguage()" class="hidden sm:flex px-2.5 py-1.5 rounded-lg bg-[#14233a] hover:bg-[#1f3659] text-white border border-[#233a5d] text-xs font-bold items-center gap-1.5 shadow-2xs transition" title="Ganti Bahasa / Switch Language">
+        <button id="btnNavbarLangToggle" onclick="toggleAppLanguage()" class="hidden sm:flex px-2.5 py-1.5 rounded-lg bg-white hover:bg-sky-50 text-slate-800 border border-sky-200 text-xs font-bold items-center gap-1.5 shadow-2xs transition" title="Ganti Bahasa / Switch Language">
           <span id="navLangFlag">🇮🇩</span>
           <span id="navLangLabel">ID</span>
         </button>
 
         <div class="relative">
-          <button id="btnSettingsToggle" onclick="toggleSettingsMenu()" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-[#14233a] hover:bg-[#1f3659] text-white border border-[#233a5d] text-xs font-semibold flex items-center gap-1 sm:gap-1.5 shadow-2xs transition" title="Pengaturan Tampilan & Orientasi">
-            <i class="fa-solid fa-gear text-blue-300"></i>
+          <button id="btnSettingsToggle" onclick="toggleSettingsMenu()" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-white hover:bg-sky-50 text-slate-800 border border-sky-200 text-xs font-semibold flex items-center gap-1 sm:gap-1.5 shadow-2xs transition" title="Pengaturan Tampilan & Orientasi">
+            <i class="fa-solid fa-gear text-blue-600"></i>
             <span class="hidden md:inline" data-i18n="btnSettings">Settings</span>
-            <i class="fa-solid fa-chevron-down text-[9px] text-blue-300 hidden sm:inline"></i>
+            <i class="fa-solid fa-chevron-down text-[9px] text-slate-500 hidden sm:inline"></i>
           </button>
 
           <!-- Dropdown Menu Settings -->
