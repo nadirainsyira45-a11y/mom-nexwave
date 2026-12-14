@@ -1870,6 +1870,8 @@ let shouldKeepListening = false;
 let baseNoteText = '';
 let dictationRestartTimer = null;
 let prePolishLiveNotesBackup = '';
+let lastInterimTranscript = '';
+const isMobileSpeechDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
 
 // Web Audio API Context for Sensitivity Booster & VU-Meter
 let audioCtx = null;
@@ -1887,10 +1889,28 @@ function initSpeechRecognition() {
   }
 
   speechRecognition = new SpeechRecognition();
-  speechRecognition.continuous = true;
+  // Di HP (Android/iOS), continuous = false jauh lebih stabil agar setiap kalimat langsung final & tercatat
+  speechRecognition.continuous = !isMobileSpeechDevice;
   speechRecognition.interimResults = true;
   speechRecognition.maxAlternatives = 1;
   speechRecognition.lang = selectedVoiceLang;
+
+  function appendRecognizedText(rawText) {
+    const textarea = document.getElementById('liveNotes');
+    if (!textarea || !rawText || !rawText.trim()) return;
+    let textToAdd = rawText.trim();
+    textToAdd = textToAdd.charAt(0).toUpperCase() + textToAdd.slice(1);
+
+    const currentVal = textarea.value.trim();
+    if (!currentVal) {
+      textarea.value = textToAdd;
+    } else {
+      const endsWithPunct = /[.!?:\n]$/.test(currentVal);
+      textarea.value = currentVal + (endsWithPunct ? ' ' : '. ') + textToAdd;
+    }
+    textarea.scrollTop = textarea.scrollHeight;
+    baseNoteText = textarea.value;
+  }
 
   speechRecognition.onresult = (event) => {
     let finalSpeech = '';
@@ -1907,23 +1927,10 @@ function initSpeechRecognition() {
 
     // 1. Jika ada frasa/kalimat yang sudah final, langsung tambahkan ke catatan
     if (finalSpeech.trim()) {
-      const textarea = document.getElementById('liveNotes');
-      if (textarea) {
-        let textToAdd = finalSpeech.trim();
-        // Kapitalisasi awal kalimat
-        textToAdd = textToAdd.charAt(0).toUpperCase() + textToAdd.slice(1);
-
-        const currentVal = textarea.value.trim();
-        if (!currentVal) {
-          textarea.value = textToAdd;
-        } else {
-          // Beri tanda baca dan spasi pemisah yang pas jika belum ada
-          const endsWithPunct = /[.!?:\n]$/.test(currentVal);
-          textarea.value = currentVal + (endsWithPunct ? ' ' : '. ') + textToAdd;
-        }
-        textarea.scrollTop = textarea.scrollHeight;
-        baseNoteText = textarea.value;
-      }
+      lastInterimTranscript = '';
+      appendRecognizedText(finalSpeech);
+    } else {
+      lastInterimTranscript = interimSpeech.trim();
     }
 
     // 2. Tampilkan kata yang sedang diucapkan saat ini di indikator real-time
@@ -1961,10 +1968,16 @@ function initSpeechRecognition() {
   };
 
   speechRecognition.onend = () => {
+    // Jika masih ada teks sementara yang belum sempat difinalisasi (sering terjadi di HP), tetap simpan ke catatan
+    if (lastInterimTranscript) {
+      appendRecognizedText(lastInterimTranscript);
+      lastInterimTranscript = '';
+    }
+
     const interimBox = document.getElementById('liveVoiceInterim');
     if (interimBox) interimBox.classList.add('hidden');
 
-    // Keep-alive loop dengan jeda aman 200ms agar browser Chrome tidak melempar InvalidStateError
+    // Keep-alive loop dengan jeda aman 250ms agar browser Chrome HP/Desktop tidak melempar InvalidStateError
     if (shouldKeepListening && isRecording) {
       if (dictationRestartTimer) clearTimeout(dictationRestartTimer);
       dictationRestartTimer = setTimeout(() => {
@@ -1975,7 +1988,7 @@ function initSpeechRecognition() {
             console.warn('Auto-restart SpeechRecognition info:', e.message);
           }
         }
-      }, 200);
+      }, 250);
     } else {
       stopRecordingUI();
     }
@@ -2113,12 +2126,15 @@ async function toggleVoiceDictation() {
       baseNoteText = textarea ? textarea.value.trim() : '';
 
       shouldKeepListening = true;
+      lastInterimTranscript = '';
       speechRecognition.lang = selectedVoiceLang;
       speechRecognition.start();
       isRecording = true;
 
-      // Start Web Audio sensor boost & VU meter
-      await startAudioSensors();
+      // Di Desktop nyalakan VU meter; di HP jangan panggil getUserMedia agar mikrofon tidak bentrok dengan SpeechRecognition!
+      if (!isMobileSpeechDevice) {
+        await startAudioSensors();
+      }
 
       // Update UI ke mode merekam aktif
       document.getElementById('voiceBtnText').textContent = 'Berhenti Dikte';
