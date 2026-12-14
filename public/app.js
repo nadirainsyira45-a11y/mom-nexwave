@@ -1829,6 +1829,12 @@ async function saveMeetingNotes(submitForReview = false) {
   const notes = document.getElementById('liveNotes').value;
   const decisions = document.getElementById('liveDecisions').value;
 
+  if (!notes || !notes.trim()) {
+    showToast('Ringkasan / catatan pembahasan rapat wajib diisi sebelum menyimpan!', true);
+    document.getElementById('liveNotes')?.focus();
+    return;
+  }
+
   const payload = {
     notes,
     decisions,
@@ -2446,11 +2452,28 @@ function handleStudioAudioSelect(event) {
   const newFiles = Array.from(event.target.files);
   if (!newFiles || newFiles.length === 0) return;
 
+  const allowedExts = ['.mp3', '.wav', '.m4a', '.mp4', '.ogg', '.oga', '.opus', '.webm', '.aac', '.flac', '.3gp'];
+  const validFiles = [];
+  for (const file of newFiles) {
+    const lowerName = (file.name || '').toLowerCase();
+    const isAudioMime = file.type && file.type.startsWith('audio/');
+    const hasAudioExt = allowedExts.some(ext => lowerName.endsWith(ext));
+    if (!isAudioMime && !hasAudioExt) {
+      showToast(`Format berkas "${file.name}" tidak didukung! Pilih berkas audio (MP3, WAV, M4A, OGG, WEBM).`, true);
+      continue;
+    }
+    validFiles.push(file);
+  }
+  if (validFiles.length === 0) {
+    event.target.value = '';
+    return;
+  }
+
   const defaultSpeakers = allUsers.map(u => u.name);
   if (!defaultSpeakers.includes('Pimpinan Rapat')) defaultSpeakers.unshift('Pimpinan Rapat');
   if (!defaultSpeakers.includes('Notulis Rapat')) defaultSpeakers.push('Notulis Rapat');
 
-  newFiles.forEach((file, idx) => {
+  validFiles.forEach((file, idx) => {
     let detectedSpeaker = 'Peserta Rapat';
     const lowerName = file.name.toLowerCase();
 
@@ -3081,12 +3104,13 @@ function createActionCard(act) {
         ` : ''}
 
         <!-- Bukti / Catatan Hasil Kerja Jika Selesai -->
-        ${act.completion_notes ? `
+        ${(act.completion_notes || act.proof_file) ? `
           <div class="mt-2 p-2 bg-emerald-50/90 border border-emerald-200 rounded-md text-[11px] text-emerald-950 flex items-start gap-1.5 leading-relaxed">
             <i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0 text-xs"></i>
-            <div>
+            <div class="space-y-1">
               <span class="font-bold text-emerald-900 block text-[10px] uppercase tracking-wider">${t('completionTitle')}</span>
-              <span>${escapeHtml(act.completion_notes)}</span>
+              ${act.completion_notes ? `<span class="block">${escapeHtml(act.completion_notes)}</span>` : ''}
+              ${act.proof_file ? `<a href="/uploads/${encodeURIComponent(act.proof_file)}" target="_blank" class="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 hover:underline"><i class="fa-solid fa-paperclip"></i> Lihat Berkas Bukti</a>` : ''}
             </div>
           </div>
         ` : ''}
@@ -3216,21 +3240,30 @@ function closeCompleteActionModal() {
 async function submitCompleteAction() {
   const actionId = document.getElementById('completeActionId').value;
   const completionNotes = document.getElementById('completeActionNotes').value;
+  const fileInput = document.getElementById('completeActionFile');
 
   if (!actionId) return;
 
   try {
-    const res = await fetch(`/api/action-items/${actionId}/status`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        status: 'completed',
-        completion_notes: completionNotes ? completionNotes.trim() : 'Tuntas dikerjakan.'
-      })
+    const fd = new FormData();
+    fd.append('completion_notes', completionNotes ? completionNotes.trim() : 'Tuntas dikerjakan.');
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      fd.append('proof_file', fileInput.files[0]);
+    }
+
+    const res = await fetch(`/api/action-items/${actionId}/complete`, {
+      method: 'POST',
+      body: fd
     });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.status === 503 || !contentType.includes('application/json')) {
+      showToast('Server sedang bangun dari mode hemat, silakan tunggu beberapa detik lalu klik lagi.', true);
+      return;
+    }
 
     if (res.ok) {
       showToast('Tugas dinyatakan selesai dengan bukti hasil kerja tercatat!');
+      if (fileInput) fileInput.value = '';
       closeCompleteActionModal();
       await loadKanbanActions();
       loadDashboard();
@@ -3301,12 +3334,18 @@ async function loadApprovals() {
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button onclick="handleRejectReview(${m.id})" class="px-3.5 py-1.5 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
-            <i class="fa-solid fa-rotate-left mr-1"></i> Minta Revisi
-          </button>
-          <button onclick="openApprovalSignModal(${m.id})" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition flex items-center gap-1.5">
-            <i class="fa-solid fa-signature"></i> Setujui & Tanda Tangani
-          </button>
+          ${(currentUser && (currentUser.role === 'pimpinan' || currentUser.role === 'admin')) ? `
+            <button onclick="handleRejectReview(${m.id})" class="px-3.5 py-1.5 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Minta Revisi
+            </button>
+            <button onclick="openApprovalSignModal(${m.id})" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-signature"></i> Setujui & Tanda Tangani
+            </button>
+          ` : `
+            <span class="px-3 py-1.5 rounded bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-lock text-slate-400"></i> Hanya Pimpinan Rapat yang dapat menyetujui / menolak draf
+            </span>
+          `}
         </div>
       </div>
     `).join('');
